@@ -178,7 +178,7 @@ def classify_question(question: str, history=None) -> ScopeDecision:
                     system_instruction=SCOPE_SYSTEM_INSTRUCTION,
                     response_mime_type="application/json",
                     response_schema=gemini_response_schema(ScopeDecision),
-                    max_output_tokens=2048,
+                    max_output_tokens=512,
                     automatic_function_calling=(
                         types.AutomaticFunctionCallingConfig(
                             disable=True,
@@ -260,12 +260,13 @@ def static_chat_reply(question: str) -> str | None:
 NOT_MEDICINE_REPLY = "Please provide a medicine image or QR code."
 
 def execute_gemini_with_fallback(client, contents, config=None):
-    primary = getattr(settings, "GEMINI_MODEL", "gemini-3.8-flash")
+    primary = getattr(settings, "GEMINI_MODEL", "gemini-3.5-flash-lite")
     fallbacks = [
-        "gemini-3.8-flash",
-        "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-3-flash-preview",
+        "gemini-3.5-flash",
+        "gemini-3.8-flash",
     ]
     fallbacks = [m for m in fallbacks if m != primary]
 
