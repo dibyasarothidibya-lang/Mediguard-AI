@@ -89,11 +89,11 @@ export default function HowItWorks() {
               return (
                 <div
                   key={stage.step}
-                  className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-50/60 p-8 shadow-xs transition-all duration-300 hover:border-slate-400 hover:bg-white hover:shadow-lg sm:p-10"
+                  className="rounded-lg border border-[#DCDFE4] bg-white p-7 transition-colors duration-150 hover:border-[#B8BEC8] sm:p-8"
                 >
-                  <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+                  <div className="grid grid-cols-1 gap-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
                     {/* Left Step Header */}
-                    <div className="w-full lg:w-80 lg:shrink-0">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-3">
                         <span className="text-3xl font-black tracking-tight text-slate-900">
                           {stage.step}
@@ -106,7 +106,7 @@ export default function HowItWorks() {
                       <h3 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
                         {stage.name}
                       </h3>
-                      <p className="mt-1 text-xs font-bold uppercase tracking-wider text-teal-700">
+                      <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                         {stage.subtitle}
                       </p>
                     </div>
@@ -138,7 +138,7 @@ export default function HowItWorks() {
           </div>
 
           {/* CTA Banner */}
-          <div className="mt-20 rounded-3xl bg-slate-900 p-8 text-center text-white sm:p-14">
+          <div className="mt-16 rounded-lg bg-[#0F172A] p-8 text-center text-white sm:p-12">
             <h2 className="text-2xl font-bold sm:text-3xl">
               Try the AI Assistant on your medicines
             </h2>
@@ -148,7 +148,7 @@ export default function HowItWorks() {
             <div className="mt-8 flex justify-center gap-4">
               <Link
                 href="/chat"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition-all hover:from-teal-700 hover:to-emerald-700"
+                className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors duration-150 hover:bg-slate-100"
               >
                 Open Assistant <ArrowRight className="size-4" />
               </Link>

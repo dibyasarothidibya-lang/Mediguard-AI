@@ -35,14 +35,14 @@ export default function Home() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/chat"
-                className="inline-flex items-center gap-2 rounded-md bg-[#0D9488] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
+                className="inline-flex items-center gap-2 rounded-md bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1E293B]"
               >
                 <span>Chat</span>
                 <ArrowRight className="size-4" />
               </Link>
               <Link
                 href="/howitworks"
-                className="inline-flex items-center gap-2 rounded-md border border-[#0D9488] bg-transparent px-5 py-2.5 text-sm font-medium text-[#0D9488] transition-colors duration-150 hover:bg-[#F8F9FA]"
+                className="inline-flex items-center gap-2 rounded-md border border-[#DCDFE4] bg-white px-5 py-2.5 text-sm font-medium text-[#1D1F23] hover:border-[#0F172A] transition-colors duration-150 hover:bg-[#F8F9FA]"
               >
                 See How It Works
               </Link>
@@ -56,7 +56,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-6 md:grid-cols-3">
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <Database className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <Database className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 MULTI-SOURCE
               </h3>
@@ -69,7 +69,7 @@ export default function Home() {
             </div>
 
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <Zap className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <Zap className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 FAST LOOKUP
               </h3>
@@ -79,7 +79,7 @@ export default function Home() {
             </div>
 
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <ShieldCheck className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <ShieldCheck className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 3-TIER
               </h3>
@@ -119,7 +119,7 @@ export default function Home() {
             </p>
             <Link
               href="/features"
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#0D9488] underline underline-offset-4 transition-colors duration-150 hover:text-[#0F766E]"
+              className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#0F172A] underline underline-offset-4 transition-colors duration-150 hover:text-[#334155]"
             >
               <span>View full feature specifications</span>
               <ArrowRight className="size-4" />
@@ -129,7 +129,7 @@ export default function Home() {
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {/* Feature 1 */}
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 sm:p-8 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <QrCode className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <QrCode className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 GS1 DataMatrix Scanning
               </h3>
@@ -140,7 +140,7 @@ export default function Home() {
 
             {/* Feature 2 */}
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 sm:p-8 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <ScanText className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <ScanText className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 Packaging OCR &amp; Anomaly Vision
               </h3>
@@ -151,7 +151,7 @@ export default function Home() {
 
             {/* Feature 3 */}
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 sm:p-8 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <Database className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <Database className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 Regulatory Database Sync
               </h3>
@@ -162,7 +162,7 @@ export default function Home() {
 
             {/* Feature 4 */}
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 sm:p-8 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <AlertTriangle className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <AlertTriangle className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 Packaging &amp; Label Verification
               </h3>
@@ -173,7 +173,7 @@ export default function Home() {
 
             {/* Feature 5 */}
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 sm:p-8 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <HeartPulse className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <HeartPulse className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 Active Ingredient &amp; Safety Guidance
               </h3>
@@ -184,7 +184,7 @@ export default function Home() {
 
             {/* Feature 6 */}
             <div className="rounded-lg border border-[#DCDFE4] bg-white p-7 sm:p-8 transition-colors duration-150 hover:border-[#B8BEC8]">
-              <FileCheck className="size-8 text-[#0D9488]" strokeWidth={1.5} />
+              <FileCheck className="size-8 text-[#0F172A]" strokeWidth={1.5} />
               <h3 className="mt-6 text-[18px] font-semibold text-[#1D1F23]">
                 Plain-Language Patient Guide
               </h3>

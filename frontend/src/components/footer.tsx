@@ -18,7 +18,7 @@ export function Footer() {
                 className="size-8 object-contain"
               />
               <span className="text-base font-semibold tracking-tight text-[#1D1F23]">
-                MediGuard<span className="text-[#0D9488]"> AI</span>
+                MediGuard<span className="text-[#0F172A]"> AI</span>
               </span>
             </div>
             <p className="text-xs leading-relaxed text-[#3B4049]">
@@ -75,7 +75,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/admin"
-                  className="font-medium text-[#0D9488] underline underline-offset-2 transition-colors duration-150 hover:text-[#0F766E]"
+                  className="font-medium text-[#0F172A] underline underline-offset-2 transition-colors duration-150 hover:text-[#334155]"
                 >
                   Admin Audit Cockpit
                 </Link>

@@ -49,7 +49,7 @@ export function Navbar() {
           />
           <div className="flex flex-col">
             <span className="text-[15px] font-semibold tracking-tight text-[#1D1F23]">
-              MediGuard<span className="text-[#0D9488]"> AI</span>
+              MediGuard<span className="text-[#0F172A]"> AI</span>
             </span>
             <span className="text-[10px] font-medium tracking-wider text-[#6B7280] uppercase">
               Pharma Safety Engine
@@ -67,7 +67,7 @@ export function Navbar() {
                 href={link.href}
                 className={`text-sm transition-colors duration-150 ${
                   isActive
-                    ? "font-semibold text-[#0D9488]"
+                    ? "font-semibold text-[#0F172A]"
                     : "font-medium text-[#3B4049] hover:text-[#1D1F23]"
                 }`}
               >
@@ -106,7 +106,7 @@ export function Navbar() {
 
               <Link
                 href="/chat"
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#0D9488] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0F172A] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1E293B]"
               >
                 <span>Launch Assistant</span>
                 <ArrowRight className="size-3.5" />
@@ -116,13 +116,13 @@ export function Navbar() {
             <div className="hidden sm:flex items-center gap-2.5">
               <Link
                 href="/login"
-                className="rounded-md border border-[#0D9488] bg-transparent px-4 py-2 text-sm font-medium text-[#0D9488] transition-colors duration-150 hover:bg-[#F8F9FA]"
+                className="rounded-md border border-[#DCDFE4] bg-white px-4 py-2 text-sm font-medium text-[#1D1F23] hover:border-[#0F172A] transition-colors duration-150 hover:bg-[#F8F9FA]"
               >
                 Sign In
               </Link>
               <Link
                 href="/login?redirect=/chat&required=true"
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#0D9488] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0F172A] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1E293B]"
               >
                 <span>Launch Assistant</span>
                 <ArrowRight className="size-3.5" />
@@ -153,7 +153,7 @@ export function Navbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className={`rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${
                   pathname === link.href
-                    ? "bg-[#F8F9FA] font-semibold text-[#0D9488]"
+                    ? "bg-[#F8F9FA] font-semibold text-[#0F172A]"
                     : "text-[#3B4049] hover:bg-[#F8F9FA] hover:text-[#1D1F23]"
                 }`}
               >
@@ -183,7 +183,7 @@ export function Navbar() {
                 <Link
                   href="/chat"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-md bg-[#0D9488] py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
+                  className="flex items-center justify-center gap-1.5 rounded-md bg-[#0F172A] py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1E293B]"
                 >
                   Launch Assistant
                   <ArrowRight className="size-3.5" />
@@ -194,14 +194,14 @@ export function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-md border border-[#0D9488] py-2.5 text-center text-sm font-medium text-[#0D9488] transition-colors duration-150 hover:bg-[#F8F9FA]"
+                  className="rounded-md border border-[#DCDFE4] bg-white py-2.5 text-center text-sm font-medium text-[#1D1F23] hover:border-[#0F172A] transition-colors duration-150 hover:bg-[#F8F9FA]"
                 >
                   Sign In / Create Account
                 </Link>
                 <Link
                   href="/login?redirect=/chat&required=true"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-md bg-[#0D9488] py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
+                  className="flex items-center justify-center gap-1.5 rounded-md bg-[#0F172A] py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1E293B]"
                 >
                   Launch Assistant
                   <ArrowRight className="size-3.5" />
