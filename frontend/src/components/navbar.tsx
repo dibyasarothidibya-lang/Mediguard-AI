@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import Image from "next/image";
-import { Menu, X, Sparkles, ArrowRight, LogOut } from "lucide-react";
+import { Menu, X, ArrowRight, LogOut } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/features", label: "Features" },
@@ -35,46 +35,40 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full print:hidden border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-neutral-800/80 dark:bg-neutral-950/80">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full border-b border-[#DCDFE4] bg-white print:hidden">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
-        <Link href="/" className="group flex items-center gap-3 outline-none">
-          <div className="relative flex size-10 items-center justify-center transition-transform duration-300 group-hover:scale-105">
-            <Image
-              src="/logo-icon.png"
-              alt="MediGuard AI Logo"
-              width={40}
-              height={40}
-              priority
-              className="size-10 object-contain drop-shadow-sm transition-transform duration-300 group-hover:rotate-3"
-            />
-            <span className="absolute -top-0.5 -right-0.5 flex size-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-400 opacity-75" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-teal-500" />
-            </span>
-          </div>
+        <Link href="/" className="flex items-center gap-2.5 outline-none">
+          <Image
+            src="/logo-icon.png"
+            alt="MediGuard AI Logo"
+            width={34}
+            height={34}
+            priority
+            className="size-8.5 object-contain"
+          />
           <div className="flex flex-col">
-            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              MediGuard<span className="text-teal-600 dark:text-teal-400"> AI</span>
+            <span className="text-[15px] font-semibold tracking-tight text-[#1D1F23]">
+              MediGuard<span className="text-[#0D9488]"> AI</span>
             </span>
-            <span className="text-[10px] font-medium tracking-wider text-slate-400 uppercase dark:text-neutral-500">
+            <span className="text-[10px] font-medium tracking-wider text-[#6B7280] uppercase">
               Pharma Safety Engine
             </span>
           </div>
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden items-center gap-1 rounded-full border border-slate-200/70 bg-slate-50/60 p-1.5 shadow-xs backdrop-blur-md md:flex dark:border-neutral-800/70 dark:bg-neutral-900/60">
+        <nav className="hidden items-center gap-7 md:flex">
           {NAV_LINKS.map((link) => {
             const isActive = pathname === link.href;
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 hover:scale-[1.03] active:scale-95 ${
+                className={`text-sm transition-colors duration-150 ${
                   isActive
-                    ? "bg-white text-slate-900 shadow-xs font-semibold"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "font-semibold text-[#0D9488]"
+                    : "font-medium text-[#3B4049] hover:text-[#1D1F23]"
                 }`}
               >
                 {link.label}
@@ -86,26 +80,25 @@ export function Navbar() {
         {/* Right Actions */}
         <div className="flex items-center gap-3">
           {user ? (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2.5">
               <Link
                 href="/chat"
-                className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/80 px-3 py-1.5 text-xs font-semibold text-slate-700 backdrop-blur-md transition-all hover:bg-slate-100 hover:border-slate-300"
+                className="flex items-center gap-2 rounded-md border border-[#DCDFE4] bg-white px-3 py-1.5 text-xs font-medium text-[#1D1F23] transition-colors duration-150 hover:border-[#B8BEC8] hover:bg-[#F8F9FA]"
                 title="Go to Chat"
               >
-                <div className="flex size-5 items-center justify-center rounded-full bg-slate-900 text-[10px] font-bold text-white uppercase">
+                <span className="flex size-5 items-center justify-center rounded-full bg-[#1D1F23] text-[10px] font-semibold text-white uppercase">
                   {user.displayName?.[0] || user.email?.[0] || "U"}
-                </div>
-                <span className="max-w-[100px] truncate">
+                </span>
+                <span className="max-w-[110px] truncate">
                   {user.displayName || user.email?.split("@")[0] || "Account"}
                 </span>
-                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
               </Link>
 
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs transition-all hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-rose-900/60 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 active:scale-95"
-                title="Sign out of MediGuard"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#DCDFE4] bg-white px-3 py-1.5 text-xs font-medium text-[#3B4049] transition-colors duration-150 hover:border-[#B8BEC8] hover:bg-[#F8F9FA] hover:text-[#1D1F23]"
+                title="Sign Out"
               >
                 <LogOut className="size-3.5" />
                 <span>Sign Out</span>
@@ -113,31 +106,26 @@ export function Navbar() {
 
               <Link
                 href="/chat"
-                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-teal-600 via-teal-500 to-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-teal-600/20 transition-all duration-300 hover:scale-[1.03] hover:shadow-lg hover:shadow-teal-600/35 active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0D9488] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
               >
-                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-                <Sparkles className="size-4 text-emerald-100 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
                 <span>Launch Assistant</span>
-                <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                <ArrowRight className="size-3.5" />
               </Link>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2.5">
               <Link
                 href="/login"
-                className="rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 transition-colors hover:text-teal-600"
+                className="rounded-md border border-[#0D9488] bg-transparent px-4 py-2 text-sm font-medium text-[#0D9488] transition-colors duration-150 hover:bg-[#F8F9FA]"
               >
                 Sign In
               </Link>
-
               <Link
                 href="/login?redirect=/chat&required=true"
-                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-teal-600 via-teal-500 to-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-teal-600/20 transition-all duration-300 hover:scale-[1.03] hover:shadow-lg hover:shadow-teal-600/35 active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0D9488] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
               >
-                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-                <Sparkles className="size-4 text-emerald-100 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
                 <span>Launch Assistant</span>
-                <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                <ArrowRight className="size-3.5" />
               </Link>
             </div>
           )}
@@ -146,27 +134,27 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition-transform duration-200 hover:scale-105 active:scale-90 md:hidden dark:border-neutral-800 dark:text-neutral-300"
+            className="inline-flex size-9 items-center justify-center rounded-md border border-[#DCDFE4] text-[#3B4049] transition-colors duration-150 hover:border-[#B8BEC8] hover:text-[#1D1F23] md:hidden"
             aria-label="Toggle navigation menu"
           >
-            {mobileMenuOpen ? <X className="size-5 transition-transform duration-200 rotate-90" /> : <Menu className="size-5 transition-transform duration-200" />}
+            {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </div>
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="animate-fade-in border-b border-slate-200 bg-white/95 px-4 py-6 shadow-xl backdrop-blur-2xl md:hidden dark:border-neutral-800 dark:bg-neutral-950/95">
-          <div className="flex flex-col gap-3">
+        <div className="border-b border-[#DCDFE4] bg-white px-4 py-5 md:hidden">
+          <div className="flex flex-col gap-2">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`rounded-xl px-4 py-2.5 text-base font-medium transition-colors ${
+                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${
                   pathname === link.href
-                    ? "bg-slate-100 text-slate-900 font-semibold"
-                    : "text-slate-700 hover:bg-slate-50"
+                    ? "bg-[#F8F9FA] font-semibold text-[#0D9488]"
+                    : "text-[#3B4049] hover:bg-[#F8F9FA] hover:text-[#1D1F23]"
                 }`}
               >
                 {link.label}
@@ -174,20 +162,20 @@ export function Navbar() {
             ))}
 
             {user ? (
-              <div className="mt-2 flex flex-col gap-2 pt-2 border-t border-slate-200">
-                <div className="flex items-center justify-between px-2 py-1">
+              <div className="mt-2 flex flex-col gap-2 border-t border-[#DCDFE4] pt-3">
+                <div className="flex items-center justify-between px-1 py-1">
                   <div className="flex items-center gap-2">
-                    <div className="flex size-7 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white uppercase">
+                    <span className="flex size-7 items-center justify-center rounded-full bg-[#1D1F23] text-xs font-semibold text-white uppercase">
                       {user.displayName?.[0] || user.email?.[0] || "U"}
-                    </div>
-                    <span className="text-sm font-semibold text-slate-900 dark:text-white truncate max-w-[180px]">
+                    </span>
+                    <span className="max-w-[180px] truncate text-sm font-medium text-[#1D1F23]">
                       {user.displayName || user.email}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="flex items-center gap-1 text-xs text-rose-600 hover:underline dark:text-rose-400"
+                    className="flex items-center gap-1 text-xs font-medium text-[#3B4049] hover:text-[#1D1F23]"
                   >
                     <LogOut className="size-3.5" /> Sign Out
                   </button>
@@ -195,28 +183,28 @@ export function Navbar() {
                 <Link
                   href="/chat"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 py-3 text-center text-base font-semibold text-white shadow-md shadow-teal-600/20"
+                  className="flex items-center justify-center gap-1.5 rounded-md bg-[#0D9488] py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
                 >
-                  <Sparkles className="size-4 text-emerald-100" />
                   Launch Assistant
+                  <ArrowRight className="size-3.5" />
                 </Link>
               </div>
             ) : (
-              <div className="mt-2 flex flex-col gap-2 pt-2 border-t border-slate-200">
+              <div className="mt-2 flex flex-col gap-2 border-t border-[#DCDFE4] pt-3">
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-center text-sm font-semibold text-slate-700"
+                  className="rounded-md border border-[#0D9488] py-2.5 text-center text-sm font-medium text-[#0D9488] transition-colors duration-150 hover:bg-[#F8F9FA]"
                 >
                   Sign In / Create Account
                 </Link>
                 <Link
                   href="/login?redirect=/chat&required=true"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 py-3 text-center text-base font-semibold text-white shadow-md shadow-teal-600/20"
+                  className="flex items-center justify-center gap-1.5 rounded-md bg-[#0D9488] py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
                 >
-                  <Sparkles className="size-4 text-emerald-100" />
                   Launch Assistant
+                  <ArrowRight className="size-3.5" />
                 </Link>
               </div>
             )}

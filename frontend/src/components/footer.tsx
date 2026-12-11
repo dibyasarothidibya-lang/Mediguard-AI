@@ -1,49 +1,49 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ExternalLink, Heart } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="border-t border-slate-200/80 bg-slate-50/50 dark:border-neutral-800/80 dark:bg-neutral-950">
+    <footer className="border-t border-[#DCDFE4] bg-[#F8F9FA]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Col 1: Brand Info */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
               <Image
                 src="/logo-icon.png"
                 alt="MediGuard AI Logo"
-                width={36}
-                height={36}
-                className="size-9 object-contain drop-shadow-sm"
+                width={32}
+                height={32}
+                className="size-8 object-contain"
               />
-              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                MediGuard<span className="text-teal-600 dark:text-teal-400"> AI</span>
+              <span className="text-base font-semibold tracking-tight text-[#1D1F23]">
+                MediGuard<span className="text-[#0D9488]"> AI</span>
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-neutral-400">
+            <p className="text-xs leading-relaxed text-[#3B4049]">
               Multi-source optical verification and clinical intelligence platform built to verify pharmaceutical authenticity and protect patient well-being.
             </p>
           </div>
 
           {/* Col 2: Platform Links */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#1D1F23]">
               Platform
             </h4>
             <ul className="mt-4 space-y-2 text-xs">
               <li>
                 <Link
                   href="/features"
-                  className="text-slate-600 transition-colors hover:text-slate-900"
+                  className="text-[#3B4049] transition-colors duration-150 hover:text-[#1D1F23]"
                 >
-                  Features & Tools
+                  Features &amp; Tools
                 </Link>
               </li>
               <li>
                 <Link
                   href="/howitworks"
-                  className="text-slate-600 transition-colors hover:text-slate-900"
+                  className="text-[#3B4049] transition-colors duration-150 hover:text-[#1D1F23]"
                 >
                   Verification Pipeline
                 </Link>
@@ -51,7 +51,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/chat"
-                  className="text-slate-600 transition-colors hover:text-slate-900"
+                  className="text-[#3B4049] transition-colors duration-150 hover:text-[#1D1F23]"
                 >
                   AI Medicine Assistant
                 </Link>
@@ -59,17 +59,25 @@ export function Footer() {
               <li>
                 <Link
                   href="/about"
-                  className="text-slate-600 transition-colors hover:text-slate-900"
+                  className="text-[#3B4049] transition-colors duration-150 hover:text-[#1D1F23]"
                 >
-                  About & Safety Notice
+                  About &amp; Safety Notice
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/docs"
+                  className="text-[#3B4049] transition-colors duration-150 hover:text-[#1D1F23]"
+                >
+                  Documentation
                 </Link>
               </li>
               <li>
                 <Link
                   href="/admin"
-                  className="text-slate-900 font-semibold transition-colors hover:text-black underline underline-offset-2"
+                  className="font-medium text-[#0D9488] underline underline-offset-2 transition-colors duration-150 hover:text-[#0F766E]"
                 >
-                  Admin Audit Cockpit ↗
+                  Admin Audit Cockpit
                 </Link>
               </li>
             </ul>
@@ -77,10 +85,10 @@ export function Footer() {
 
           {/* Col 3: Evidence Sources */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#1D1F23]">
               Evidence Sources
             </h4>
-            <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-neutral-400">
+            <ul className="mt-4 space-y-2 text-xs text-[#3B4049]">
               <li>openFDA Drug Label API (Live)</li>
               <li>DGDA-Aligned Local Catalogue</li>
               <li>GS1 DataMatrix &amp; 2D Barcodes</li>
@@ -91,35 +99,35 @@ export function Footer() {
 
           {/* Col 4: Safety & Emergency */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#1D1F23]">
               Medical Disclaimer
             </h4>
-            <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-neutral-400">
+            <p className="mt-4 text-xs leading-relaxed text-[#3B4049]">
               MediGuard is an educational verification prototype. It does not provide medical diagnosis or replace licensed physicians or pharmacists.
             </p>
-            <div className="mt-4 rounded-xl border border-amber-300/40 bg-amber-50/60 p-3 text-[11px] text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300">
+            <div className="mt-4 rounded-md border border-[#DCDFE4] bg-white p-3 text-[11px] leading-relaxed text-[#3B4049]">
               In a medical emergency or adverse reaction, immediately call your local emergency hotline.
             </div>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-200/80 pt-8 sm:flex-row dark:border-neutral-800/80">
-          <p className="text-xs text-slate-500 dark:text-neutral-500">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#DCDFE4] pt-6 sm:flex-row">
+          <p className="text-xs text-[#6B7280]">
             &copy; {new Date().getFullYear()} MediGuard AI. Developed by Dibya Sarothi Simanta.
           </p>
-          <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-neutral-500">
+          <div className="flex items-center gap-4 text-xs text-[#6B7280]">
             <Link
               href="/about"
-              className="hover:text-slate-900 dark:hover:text-white"
+              className="transition-colors duration-150 hover:text-[#1D1F23]"
             >
-              Terms & Disclaimers
+              Terms &amp; Disclaimers
             </Link>
             <span>&middot;</span>
             <a
               href="https://github.com/dibyasarothidibya-lang/Mediguard-AI"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
+              className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-[#1D1F23]"
             >
               GitHub Repository <ExternalLink className="size-3" />
             </a>
