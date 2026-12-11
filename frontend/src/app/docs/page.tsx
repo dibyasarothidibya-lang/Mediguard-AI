@@ -291,7 +291,7 @@ export default function MediGuardDocsPage() {
         <div className="no-print border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-xs font-semibold text-amber-900">
           <span className="inline-flex items-center gap-1.5">
             <Eye className="size-3.5 text-amber-700" />
-            Admin Preview Mode — Public visibility is currently{" "}
+            Admin Preview Mode: Public visibility is currently{" "}
             <strong className="uppercase">{access.status}</strong>. Only authenticated admins can view this page.
           </span>
         </div>
@@ -311,7 +311,7 @@ export default function MediGuardDocsPage() {
                   MediGuard AI Documentation
                 </h1>
                 <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
-                  Single source of truth for CloudCamp BD judges, partners, and engineers—combining
+                  Single source of truth for CloudCamp BD judges, partners, and engineers, combining
                   our strategic pitch, verified repository architecture, and live database telemetry.
                 </p>
               </div>

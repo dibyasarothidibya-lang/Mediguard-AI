@@ -37,7 +37,7 @@ export default function Home() {
                 href="/chat"
                 className="inline-flex items-center gap-2 rounded-md bg-[#0D9488] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F766E]"
               >
-                <span>Open AI Assistant</span>
+                <span>Chat</span>
                 <ArrowRight className="size-4" />
               </Link>
               <Link
