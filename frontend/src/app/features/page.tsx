@@ -135,7 +135,7 @@ export default function Features() {
                     <ul className="space-y-2 text-xs text-slate-700">
                       {feat.specs.map((spec) => (
                         <li key={spec} className="flex items-center gap-2">
-                          <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="size-3.5 text-[#0F172A] shrink-0" />
                           <span>{spec}</span>
                         </li>
                       ))}
@@ -157,7 +157,7 @@ export default function Features() {
             <div className="mt-8 flex justify-center">
               <Link
                 href="/chat"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-teal-600/25 transition-all hover:scale-[1.03]"
+                className="inline-flex items-center gap-2 rounded-md bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1E293B]"
               >
                 Launch MediGuard Assistant <ArrowRight className="size-4" />
               </Link>

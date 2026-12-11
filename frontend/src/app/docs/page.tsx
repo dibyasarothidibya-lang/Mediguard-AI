@@ -185,7 +185,7 @@ export default function MediGuardDocsPage() {
         <Navbar />
         <main className="flex flex-1 items-center justify-center px-4">
           <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-xs">
-            <div className="size-5 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
+            <div className="size-5 animate-spin rounded-full border-2 border-[#0F172A] border-t-transparent" />
             <span className="text-sm font-medium text-slate-600">
               Loading MediGuard AI Documentation &amp; Live Telemetry...
             </span>
@@ -303,10 +303,9 @@ export default function MediGuardDocsPage() {
           <header className="mb-8 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
               <div className="space-y-3">
-                <div className="inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">
-                  <BookOpen className="size-3.5" />
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                   MediGuard AI · Pitch Deck, Technical Docs &amp; Live System
-                </div>
+                </p>
                 <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
                   MediGuard AI Documentation
                 </h1>
@@ -357,7 +356,7 @@ export default function MediGuardDocsPage() {
                     onClick={() => setActiveView(tab.id)}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                       active
-                        ? "bg-teal-600 text-white shadow-xs"
+                        ? "bg-[#0F172A] text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
                     }`}
                   >
@@ -428,7 +427,7 @@ export default function MediGuardDocsPage() {
                         <li key={s.id}>
                           <a
                             href={`#pitch-${s.slug}`}
-                            className="block truncate rounded-md px-2 py-1 hover:bg-slate-50 hover:text-teal-700"
+                            className="block truncate rounded-md px-2 py-1 hover:bg-slate-50 hover:text-[#0F172A]"
                             title={s.title}
                           >
                             {s.title}
@@ -450,7 +449,7 @@ export default function MediGuardDocsPage() {
               >
                   <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-teal-600">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
                         CloudCamp BD · Strategic Business &amp; Investment Pitch
                       </span>
                       <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
@@ -473,7 +472,7 @@ export default function MediGuardDocsPage() {
                           {section.title}
                         </h3>
 
-                        <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-slate-700 [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-bold [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-4 [&_blockquote]:border-teal-500 [&_blockquote]:bg-teal-50/60 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_blockquote]:italic [&_p]:my-2">
+                        <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-slate-700 [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-bold [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-4 [&_blockquote]:border-[#0F172A] [&_blockquote]:bg-[#F8F9FA] [&_blockquote]:px-4 [&_blockquote]:py-2 [&_blockquote]:italic [&_p]:my-2">
                           <Streamdown
                             mode="static"
                             skipHtml
@@ -522,7 +521,7 @@ export default function MediGuardDocsPage() {
                 className={`${showTech ? "" : "hidden print:block"} space-y-6`}
               >
                   <div className="border-b border-slate-200 pb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-teal-600">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
                       Engineering Reference · Verified Against Repository
                     </span>
                     <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
@@ -547,7 +546,7 @@ export default function MediGuardDocsPage() {
                       >
                         <defs>
                           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e" />
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
                           </marker>
                         </defs>
                         {/* Client */}
@@ -558,9 +557,9 @@ export default function MediGuardDocsPage() {
                         <text x="105" y="174" textAnchor="middle" fontSize="11" fill="#475569">html5-qrcode</text>
 
                         {/* Caddy */}
-                        <rect x="235" y="90" width="150" height="100" rx="12" fill="#ecfdf5" stroke="#0d9488" strokeWidth="1.5" />
+                        <rect x="235" y="90" width="150" height="100" rx="12" fill="#f8f9fa" stroke="#0f172a" strokeWidth="1.5" />
                         <text x="310" y="120" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">Caddy Proxy</text>
-                        <text x="310" y="140" textAnchor="middle" fontSize="11" fill="#0f766e">Let&apos;s Encrypt TLS</text>
+                        <text x="310" y="140" textAnchor="middle" fontSize="11" fill="#0f172a">Let&apos;s Encrypt TLS</text>
                         <text x="310" y="157" textAnchor="middle" fontSize="11" fill="#475569">/api/* → :8000</text>
                         <text x="310" y="174" textAnchor="middle" fontSize="11" fill="#475569">/* → :3000</text>
 
@@ -570,7 +569,7 @@ export default function MediGuardDocsPage() {
                         <text x="525" y="124" textAnchor="middle" fontSize="11" fill="#475569">Gunicorn WSGI (:8000)</text>
                         <text x="525" y="143" textAnchor="middle" fontSize="11" fill="#475569">FirebaseAuthentication</text>
                         <text x="525" y="162" textAnchor="middle" fontSize="11" fill="#475569">accounts · medicines · docs</text>
-                        <text x="525" y="181" textAnchor="middle" fontSize="11" fill="#0f766e">Rate Limits &amp; Guardrails</text>
+                        <text x="525" y="181" textAnchor="middle" fontSize="11" fill="#0f172a">Rate Limits &amp; Guardrails</text>
 
                         {/* PostgreSQL */}
                         <rect x="670" y="20" width="190" height="72" rx="10" fill="#f8fafc" stroke="#334155" strokeWidth="1.5" />
@@ -591,11 +590,11 @@ export default function MediGuardDocsPage() {
                         <text x="765" y="250" textAnchor="middle" fontSize="10.5" fill="#475569">Firebase Auth Token Verify</text>
 
                         {/* Arrows */}
-                        <line x1="190" y1="140" x2="233" y2="140" stroke="#0f766e" strokeWidth="2" markerEnd="url(#arrow)" />
-                        <line x1="385" y1="140" x2="428" y2="140" stroke="#0f766e" strokeWidth="2" markerEnd="url(#arrow)" />
-                        <line x1="620" y1="110" x2="668" y2="58" stroke="#0f766e" strokeWidth="1.8" markerEnd="url(#arrow)" />
-                        <line x1="620" y1="140" x2="668" y2="140" stroke="#0f766e" strokeWidth="1.8" markerEnd="url(#arrow)" />
-                        <line x1="620" y1="170" x2="668" y2="222" stroke="#0f766e" strokeWidth="1.8" markerEnd="url(#arrow)" />
+                        <line x1="190" y1="140" x2="233" y2="140" stroke="#0f172a" strokeWidth="2" markerEnd="url(#arrow)" />
+                        <line x1="385" y1="140" x2="428" y2="140" stroke="#0f172a" strokeWidth="2" markerEnd="url(#arrow)" />
+                        <line x1="620" y1="110" x2="668" y2="58" stroke="#0f172a" strokeWidth="1.8" markerEnd="url(#arrow)" />
+                        <line x1="620" y1="140" x2="668" y2="140" stroke="#0f172a" strokeWidth="1.8" markerEnd="url(#arrow)" />
+                        <line x1="620" y1="170" x2="668" y2="222" stroke="#0f172a" strokeWidth="1.8" markerEnd="url(#arrow)" />
                       </svg>
                     </div>
                   </div>
@@ -617,7 +616,7 @@ export default function MediGuardDocsPage() {
                       >
                         <defs>
                           <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e" />
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
                           </marker>
                         </defs>
                         {[
@@ -635,7 +634,7 @@ export default function MediGuardDocsPage() {
                               height="80"
                               rx="10"
                               fill="#ffffff"
-                              stroke={idx === 4 ? "#0d9488" : "#334155"}
+                              stroke={idx === 4 ? "#0f172a" : "#334155"}
                               strokeWidth="1.5"
                             />
                             <text x={step.x + 72} y="58" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">
@@ -650,7 +649,7 @@ export default function MediGuardDocsPage() {
                                 y1="65"
                                 x2={step.x + 174}
                                 y2="65"
-                                stroke="#0f766e"
+                                stroke="#0f172a"
                                 strokeWidth="1.8"
                                 markerEnd="url(#arrow2)"
                               />
@@ -681,7 +680,7 @@ export default function MediGuardDocsPage() {
                               <td className="px-3 py-2.5 font-semibold text-slate-900 whitespace-nowrap">
                                 {row.layer}
                               </td>
-                              <td className="px-3 py-2.5 font-mono text-[11px] text-teal-700">
+                              <td className="px-3 py-2.5 font-mono text-[11px] text-[#0F172A]">
                                 {row.technology}
                               </td>
                               <td className="px-3 py-2.5 text-slate-600">{row.purpose}</td>
@@ -761,7 +760,7 @@ export default function MediGuardDocsPage() {
               >
                   <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-teal-600">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
                         Zero Mock Data · Direct PostgreSQL &amp; Runtime Introspection
                       </span>
                       <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
@@ -803,13 +802,13 @@ export default function MediGuardDocsPage() {
                   <div className="print-section grid grid-cols-1 gap-5 md:grid-cols-2">
                     <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
                       <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                        <Server className="size-4 text-teal-600" />
+                        <Server className="size-4 text-[#6B7280]" />
                         Live Service Health
                       </h3>
                       <dl className="mt-4 space-y-2.5 text-xs">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                           <dt className="text-slate-600">PostgreSQL Database</dt>
-                          <dd className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                          <dd className="inline-flex items-center gap-1 font-semibold text-[#0F172A]">
                             <CheckCircle2 className="size-3.5" />
                             {health.database}
                           </dd>
@@ -828,7 +827,7 @@ export default function MediGuardDocsPage() {
                         </div>
                         <div className="flex items-center justify-between">
                           <dt className="text-slate-600">Firebase Authentication</dt>
-                          <dd className="font-semibold text-emerald-700">
+                          <dd className="font-semibold text-[#0F172A]">
                             {health.firebase_auth_configured ? "Active" : "Disabled"}
                           </dd>
                         </div>
@@ -837,7 +836,7 @@ export default function MediGuardDocsPage() {
 
                     <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
                       <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                        <Database className="size-4 text-teal-600" />
+                        <Database className="size-4 text-[#6B7280]" />
                         Active Platform Capabilities
                       </h3>
                       <ul className="mt-4 space-y-2.5 text-xs">
@@ -850,7 +849,7 @@ export default function MediGuardDocsPage() {
                               <p className="font-semibold text-slate-900">{feat.name}</p>
                               <p className="text-[11px] text-slate-500">{feat.detail}</p>
                             </div>
-                            <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                            <span className="shrink-0 rounded-full border border-[#DCDFE4] bg-[#F8F9FA] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#1D1F23]">
                               {feat.status}
                             </span>
                           </li>
@@ -866,7 +865,7 @@ export default function MediGuardDocsPage() {
                 className={`${showTeam ? "" : "hidden print:block"} space-y-6`}
               >
                   <div className="border-b border-slate-200 pb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-teal-600">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
                       Contributors &amp; Leadership
                     </span>
                     <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
@@ -899,7 +898,7 @@ export default function MediGuardDocsPage() {
                           <h3 className="mt-4 text-base font-bold text-slate-900">
                             {member.name}
                           </h3>
-                          <p className="mt-0.5 text-xs font-semibold text-teal-700">
+                          <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">
                             {member.role}
                           </p>
                           {member.email && (

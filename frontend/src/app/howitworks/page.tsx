@@ -124,7 +124,7 @@ export default function HowItWorks() {
                         <ul className="mt-3 grid gap-2 sm:grid-cols-2 text-xs font-medium text-slate-700">
                           {stage.details.map((detail) => (
                             <li key={detail} className="flex items-start gap-2">
-                              <CheckCircle2 className="size-4 text-emerald-600 shrink-0 mt-0.5" />
+                              <CheckCircle2 className="size-4 text-[#0F172A] shrink-0 mt-0.5" />
                               <span>{detail}</span>
                             </li>
                           ))}

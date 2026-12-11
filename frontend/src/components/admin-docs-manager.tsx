@@ -300,7 +300,7 @@ export function AdminDocsManager({ user }: { user: User }) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <CalendarClock className="size-4 text-teal-600" />
+              <CalendarClock className="size-4 text-[#0F172A]" />
               /docs Visibility &amp; Access Schedule
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -334,7 +334,7 @@ export function AdminDocsManager({ user }: { user: User }) {
               onClick={() => setIsEnabled((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 isEnabled
-                  ? "bg-emerald-600 text-white"
+                  ? "bg-[#0F172A] text-white"
                   : "bg-slate-300 text-slate-800"
               }`}
             >
@@ -351,7 +351,7 @@ export function AdminDocsManager({ user }: { user: User }) {
               type="datetime-local"
               value={visibleFrom}
               onChange={(e) => setVisibleFrom(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0F172A]"
             />
           </div>
 
@@ -363,7 +363,7 @@ export function AdminDocsManager({ user }: { user: User }) {
               type="datetime-local"
               value={visibleUntil}
               onChange={(e) => setVisibleUntil(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0F172A]"
             />
           </div>
         </div>
@@ -436,7 +436,7 @@ export function AdminDocsManager({ user }: { user: User }) {
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0F172A]"
                   />
                 </div>
                 <div>
@@ -448,7 +448,7 @@ export function AdminDocsManager({ user }: { user: User }) {
                     min={1}
                     value={editOrder}
                     onChange={(e) => setEditOrder(Number(e.target.value) || 1)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0F172A]"
                   />
                 </div>
                 <div className="flex items-end">
@@ -474,7 +474,7 @@ export function AdminDocsManager({ user }: { user: User }) {
                   rows={9}
                   value={editBody}
                   onChange={(e) => setEditBody(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-teal-600"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-[#0F172A]"
                 />
               </div>
 
@@ -486,7 +486,7 @@ export function AdminDocsManager({ user }: { user: User }) {
                   rows={2}
                   value={editCallout}
                   onChange={(e) => setEditCallout(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0F172A]"
                 />
               </div>
 
@@ -495,7 +495,7 @@ export function AdminDocsManager({ user }: { user: User }) {
                   type="button"
                   onClick={handleSaveSection}
                   disabled={savingSection}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   <Save className="size-3.5" />
                   {savingSection ? "Saving..." : "Save Section"}
@@ -510,7 +510,7 @@ export function AdminDocsManager({ user }: { user: User }) {
       <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
         <div className="border-b border-slate-100 pb-4">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Users className="size-4 text-teal-600" />
+            <Users className="size-4 text-[#0F172A]" />
             Team Showcase Manager
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
@@ -526,7 +526,7 @@ export function AdminDocsManager({ user }: { user: User }) {
             placeholder="Full Name"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0F172A]"
           />
           <input
             type="text"
@@ -534,16 +534,16 @@ export function AdminDocsManager({ user }: { user: User }) {
             placeholder="Role (e.g. Founder & Architect)"
             value={newRole}
             onChange={(e) => setNewRole(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0F172A]"
           />
           <input
             type="email"
             placeholder="Email (optional)"
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0F172A]"
           />
-          <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-teal-500">
+          <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#0F172A]">
             <Upload className="size-3.5" />
             <span className="truncate">{newAvatarData ? "Image Ready" : "Upload Photo"}</span>
             <input
@@ -638,7 +638,7 @@ export function AdminDocsManager({ user }: { user: User }) {
                     )}
                     <div>
                       <p className="text-xs font-bold text-slate-900">{m.name}</p>
-                      <p className="text-[11px] font-semibold text-teal-700">{m.role}</p>
+                      <p className="text-[11px] font-semibold text-[#3B4049]">{m.role}</p>
                       {m.email && <p className="text-[11px] text-slate-500">{m.email}</p>}
                     </div>
                   </div>
@@ -651,7 +651,7 @@ export function AdminDocsManager({ user }: { user: User }) {
                         type="button"
                         onClick={() => handleSaveMember(m.id)}
                         disabled={savingTeam}
-                        className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
+                        className="rounded-lg bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1E293B]"
                       >
                         Save
                       </button>
