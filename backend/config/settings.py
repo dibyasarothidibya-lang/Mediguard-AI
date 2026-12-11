@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "accounts",
     "corsheaders",
     "medicines.apps.MedicinesConfig",
+    "docs",
 ]
 
 _cors_env = os.getenv("CORS_ALLOWED_ORIGINS", "")

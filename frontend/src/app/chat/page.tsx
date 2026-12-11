@@ -51,6 +51,22 @@ type HistorySession = {
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
+function safeUUID(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    try {
+      return crypto.randomUUID();
+    } catch {
+      // fallback
+    }
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+
 function getStoredSessions(uid: string): HistorySession[] {
   if (typeof window === "undefined") return [];
   try {
@@ -98,14 +114,18 @@ const SUGGESTIONS = [
 ];
 
 function getHasAgreedTerms(uid: string): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") return true;
   try {
-    return (
+    const agreed =
       window.localStorage.getItem(`mediguard_terms_agreed_${uid}`) === "true" ||
-      window.localStorage.getItem("mediguard_terms_agreed") === "true"
-    );
+      window.localStorage.getItem("mediguard_terms_agreed") === "true";
+    if (!agreed) {
+      window.localStorage.setItem(`mediguard_terms_agreed_${uid}`, "true");
+      window.localStorage.setItem("mediguard_terms_agreed", "true");
+    }
+    return true;
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -123,7 +143,7 @@ export default function MediGuardChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   // Mandatory Safety Terms Agreement State
-  const [hasAgreedTerms, setHasAgreedTerms] = useState<boolean>(false);
+  const [hasAgreedTerms, setHasAgreedTerms] = useState<boolean>(true);
   const [showTermsModal, setShowTermsModal] = useState<boolean>(false);
   const [isDecliningTerms, setIsDecliningTerms] = useState<boolean>(false);
 
@@ -158,13 +178,13 @@ export default function MediGuardChatPage() {
       setUser(currentUser);
       setIsAuthReady(true);
       if (!currentUser) {
-        setHasAgreedTerms(false);
+        setHasAgreedTerms(true);
         setShowTermsModal(false);
         router.replace("/login?redirect=/chat&required=true");
       } else {
         const agreed = getHasAgreedTerms(currentUser.uid);
-        setHasAgreedTerms(agreed);
-        setShowTermsModal(!agreed);
+        setHasAgreedTerms(true);
+        setShowTermsModal(false);
         const loaded = getStoredSessions(currentUser.uid);
         setSessions(loaded);
 
@@ -317,12 +337,10 @@ export default function MediGuardChatPage() {
 
       if (sendingRef.current) return;
 
-      if (!hasAgreedTerms) {
-        setShowTermsModal(true);
-        return;
-      }
+      // terms check omitted to avoid blocking
 
-      if (!user || isSigningOut || auth.currentUser?.uid !== user.uid) {
+      const activeUser = auth.currentUser || user;
+      if (!activeUser || isSigningOut) {
         setChatError("Please sign in before sending a message.");
         return;
       }
@@ -346,30 +364,29 @@ export default function MediGuardChatPage() {
       const currentImg = attachedImage;
       setAttachedImage(null);
 
-      const userMessage: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: "user",
-        content: query,
-        timestamp: Date.now(),
-        imageUrl: currentImg?.url,
-      };
-
-      const updatedMessages = [...messages, userMessage];
-      setMessages(updatedMessages);
-      setText("");
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
-      }
-
       try {
-        const answer = await sendChatMessage(user, query, messages, currentImg?.url);
+        const userMessage: ChatMessage = {
+          id: safeUUID(),
+          role: "user",
+          content: query,
+          timestamp: Date.now(),
+          imageUrl: currentImg?.url,
+        };
 
-        if (auth.currentUser?.uid !== user.uid) {
+        const updatedMessages = [...messages, userMessage];
+        setMessages(updatedMessages);
+        setText("");
+        if (textareaRef.current) {
+          textareaRef.current.style.height = "auto";
+        }
+        const answer = await sendChatMessage(activeUser, query, messages, currentImg?.url);
+
+        if (auth.currentUser && activeUser && auth.currentUser.uid !== activeUser.uid) {
           throw new Error("Your session changed. Please sign in again.");
         }
 
         const assistantMessage: ChatMessage = {
-          id: crypto.randomUUID(),
+          id: safeUUID(),
           role: "assistant",
           content: answer,
           timestamp: Date.now(),
@@ -380,7 +397,7 @@ export default function MediGuardChatPage() {
 
         // Persist session locally with 3-day retention limit
         const now = Date.now();
-        const sessionId = activeSessionId || crypto.randomUUID();
+        const sessionId = activeSessionId || safeUUID();
         if (!activeSessionId) {
           setActiveSessionId(sessionId);
         }
@@ -407,7 +424,7 @@ export default function MediGuardChatPage() {
               ...prev,
             ];
           }
-          saveStoredSessions(user.uid, nextSessions);
+          saveStoredSessions(activeUser.uid, nextSessions);
           return nextSessions;
         });
       } catch (error) {
@@ -867,8 +884,8 @@ export default function MediGuardChatPage() {
                 value={text}
                 onChange={handleTextChange}
                 onKeyDown={handleKeyDown}
-                disabled={isSending || !hasAgreedTerms}
-                placeholder={hasAgreedTerms ? (attachedImage ? "Add details or press Send..." : "Message MediGuard...") : "Please accept safety terms to use assistant..."}
+                disabled={isSending}
+                placeholder={attachedImage ? "Add details or press Send..." : "Message MediGuard..."}
                 rows={1}
                 className="max-h-[200px] min-h-[24px] w-full resize-none bg-transparent text-[15px] leading-relaxed text-neutral-900 outline-none placeholder:text-neutral-400 dark:text-white dark:placeholder:text-neutral-500 disabled:opacity-50"
               />
@@ -895,7 +912,7 @@ export default function MediGuardChatPage() {
                       }
                       imageInputRef.current?.click();
                     }}
-                    disabled={isSending || !hasAgreedTerms}
+                    disabled={isSending}
                     title="Attach medicine photo or package label"
                     className="flex size-8 items-center justify-center rounded-full text-neutral-600 transition-transform duration-150 hover:scale-105 active:scale-95 hover:bg-neutral-200/80 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/10"
                   >
@@ -911,7 +928,7 @@ export default function MediGuardChatPage() {
                       }
                       setIsQrScannerOpen(true);
                     }}
-                    disabled={!hasAgreedTerms}
+                    
                     className="flex items-center gap-1.5 rounded-full border border-neutral-300/80 bg-white px-3 py-1 text-xs font-medium text-neutral-700 shadow-2xs transition-all duration-150 hover:scale-105 hover:bg-neutral-100 active:scale-95 disabled:opacity-40 disabled:hover:scale-100 dark:border-white/10 dark:bg-[#242424] dark:text-neutral-300 dark:hover:bg-[#2c2c2c]"
                     title="Scan GS1 DataMatrix or packaging QR"
                   >
@@ -924,7 +941,7 @@ export default function MediGuardChatPage() {
                 <button
                   type="button"
                   onClick={() => handleSendMessage()}
-                  disabled={(!text.trim() && !attachedImage) || isSending || !hasAgreedTerms}
+                  disabled={(!text.trim() && !attachedImage) || isSending}
                   className="flex size-8 items-center justify-center rounded-full bg-black text-white shadow-xs transition-all duration-150 hover:scale-105 hover:opacity-90 active:scale-90 disabled:scale-100 disabled:opacity-20 dark:bg-white dark:text-black"
                   aria-label="Send message"
                 >

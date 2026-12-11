@@ -16,7 +16,7 @@ Including another URLconf
 """
 from accounts.views import CurrentUserView
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from medicines.views import (
     AdminOverviewView,
     AnalyticsSummaryView,
@@ -31,4 +31,5 @@ urlpatterns = [
     path("api/chat/history/", ChatHistoryView.as_view(), name="medicine-chat-history"),
     path("api/analytics/summary/", AnalyticsSummaryView.as_view(), name="analytics-summary"),
     path("api/admin/overview/", AdminOverviewView.as_view(), name="admin-overview"),
+    path("api/docs/", include("docs.urls")),
 ]

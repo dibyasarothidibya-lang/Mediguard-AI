@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { fetchAdminOverview, type AdminOverviewData } from "@/lib/api";
+import { AdminDocsManager } from "@/components/admin-docs-manager";
 import {
   ShieldCheck,
   ShieldAlert,
@@ -16,6 +17,7 @@ import {
   Users,
   MessageSquare,
   Activity,
+  BookOpen,
   RefreshCw,
   Search,
   Download,
@@ -54,7 +56,7 @@ export default function AdminDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"queries" | "users" | "project">("queries");
+  const [activeTab, setActiveTab] = useState<"queries" | "users" | "project" | "docs">("queries");
   const [searchFilter, setSearchFilter] = useState("");
   const [userFilter, setUserFilter] = useState("");
   const [selectedQuery, setSelectedQuery] = useState<{
@@ -571,7 +573,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="mb-6 flex border-b border-slate-200">
+        <div className="mb-6 flex overflow-x-auto border-b border-slate-200">
           <button
             type="button"
             onClick={() => setActiveTab("queries")}
@@ -611,7 +613,7 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab("project")}
-            className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition-all ${
+            className={`flex shrink-0 items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition-all ${
               activeTab === "project"
                 ? "border-slate-900 text-slate-900"
                 : "border-transparent text-slate-500 hover:text-slate-900"
@@ -620,7 +622,25 @@ export default function AdminDashboardPage() {
             <Sparkles className="size-4" />
             <span>Academic Evaluation Summary</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("docs")}
+            className={`flex shrink-0 items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition-all ${
+              activeTab === "docs"
+                ? "border-teal-600 text-teal-700"
+                : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
+          >
+            <BookOpen className="size-4" />
+            <span>/docs &amp; Pitch Manager</span>
+          </button>
         </div>
+
+        {/* TAB 4: /docs & Pitch Manager */}
+        {activeTab === "docs" && currentUser && (
+          <AdminDocsManager user={currentUser} />
+        )}
 
         {/* TAB 1: Search Queries & Inquiries Feed */}
         {activeTab === "queries" && (
@@ -647,7 +667,6 @@ export default function AdminDashboardPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th className="px-4 py-3.5">Time</th>
                       <th className="px-4 py-3.5">User</th>
                       <th className="px-4 py-3.5">Question / Search Query</th>
                       <th className="px-4 py-3.5">Assistant Response Preview</th>
@@ -657,7 +676,7 @@ export default function AdminDashboardPage() {
                   <tbody className="divide-y divide-slate-100">
                     {loading ? (
                       <tr>
-                        <td colSpan={5} className="py-12 text-center text-slate-400">
+                        <td colSpan={4} className="py-12 text-center text-slate-400">
                           <div className="flex items-center justify-center gap-2">
                             <div className="size-4 animate-spin rounded-full border-2 border-slate-900 border-t-transparent" />
                             <span>Loading query records...</span>
@@ -666,7 +685,7 @@ export default function AdminDashboardPage() {
                       </tr>
                     ) : filteredQueries.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-12 text-center text-slate-400">
+                        <td colSpan={4} className="py-12 text-center text-slate-400">
                           No inquiries found matching your filter.
                         </td>
                       </tr>
@@ -676,12 +695,6 @@ export default function AdminDashboardPage() {
                           key={q.id}
                           className="transition-colors hover:bg-slate-50/80"
                         >
-                          <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500">
-                            <div className="flex items-center gap-1.5">
-                              <Clock className="size-3 text-slate-400" />
-                              <span>{formatDate(q.created_at)}</span>
-                            </div>
-                          </td>
                           <td className="px-4 py-3.5">
                             <div className="flex flex-col">
                               <span className="font-semibold text-xs text-slate-900">
@@ -750,21 +763,19 @@ export default function AdminDashboardPage() {
                       <th className="px-4 py-3.5">User</th>
                       <th className="px-4 py-3.5">Email Address</th>
                       <th className="px-4 py-3.5 text-center">Searches Made</th>
-                      <th className="px-4 py-3.5">Joined Date</th>
-                      <th className="px-4 py-3.5">Last Active</th>
                       <th className="px-4 py-3.5">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {loading ? (
                       <tr>
-                        <td colSpan={6} className="py-12 text-center text-slate-400">
+                        <td colSpan={4} className="py-12 text-center text-slate-400">
                           Loading user directory...
                         </td>
                       </tr>
                     ) : filteredUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-12 text-center text-slate-400">
+                        <td colSpan={4} className="py-12 text-center text-slate-400">
                           No users found matching your filter.
                         </td>
                       </tr>
@@ -791,12 +802,6 @@ export default function AdminDashboardPage() {
                             <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-900">
                               {u.query_count}
                             </span>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500">
-                            {formatDate(u.created_at)}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500">
-                            {formatDate(u.last_active_at)}
                           </td>
                           <td className="px-4 py-3.5">
                             {u.query_count > 0 ? (
@@ -885,10 +890,10 @@ export default function AdminDashboardPage() {
               <div className="mt-4 space-y-4">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    User & Timestamp
+                    User
                   </span>
                   <p className="text-xs text-slate-700 dark:text-neutral-300">
-                    {selectedQuery.user_email} · {formatDate(selectedQuery.created_at)}
+                    {selectedQuery.user_email}
                   </p>
                 </div>
 

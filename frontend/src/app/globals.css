@@ -189,3 +189,28 @@
 .relaxing-snap-child {
   scroll-snap-align: start;
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  header, footer, nav, .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  table, tr, td, th {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

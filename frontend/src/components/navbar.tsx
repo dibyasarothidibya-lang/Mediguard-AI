@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { href: "/features", label: "Features" },
   { href: "/howitworks", label: "How It Works" },
   { href: "/about", label: "About" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function Navbar() {
@@ -34,7 +35,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-neutral-800/80 dark:bg-neutral-950/80">
+    <header className="sticky top-0 z-50 w-full print:hidden border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-neutral-800/80 dark:bg-neutral-950/80">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <Link href="/" className="group flex items-center gap-3 outline-none">
