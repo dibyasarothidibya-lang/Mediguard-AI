@@ -157,7 +157,7 @@ export default function Features() {
             <div className="mt-8 flex justify-center">
               <Link
                 href="/chat"
-                className="inline-flex items-center gap-2 rounded-md bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1E293B]"
+                className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors duration-150 hover:bg-slate-100"
               >
                 Launch MediGuard Assistant <ArrowRight className="size-4" />
               </Link>
