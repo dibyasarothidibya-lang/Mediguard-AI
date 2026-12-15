@@ -8,13 +8,17 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
-  BookOpen,
   CalendarClock,
+  Check,
   CheckCircle2,
+  Copy,
   Cpu,
   Database,
   Eye,
-  FileText,
+  ExternalLink,
+  FileCode2,
+  GitBranch,
+  Layers,
   Lock,
   Mail,
   Printer,
@@ -22,10 +26,12 @@ import {
   Server,
   ShieldCheck,
   Users,
+  Workflow,
 } from "lucide-react";
 
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import { DocsChartsGrid } from "@/components/docs-charts";
 import { auth } from "@/lib/firebase";
 import {
   fetchDocsOverview,
@@ -35,49 +41,94 @@ import {
   type DocsOverviewResponse,
 } from "@/lib/api";
 
-type ActiveView = "all" | "pitch" | "technical" | "telemetry" | "team";
+type PitchLang = "both" | "en" | "bn";
 
-const TECH_STACK = [
+const CUSTOM_MCP_SERVERS = [
   {
-    layer: "Frontend",
-    technology: "Next.js 16.3.2 (Turbopack) + React 19.2.8",
-    purpose: "App Router UI, static pre-rendering, /chat, /admin, /docs",
+    name: "mediguard-regulatory-mcp",
+    tools: ["search_dgda_catalogue", "fetch_openfda_label", "disambiguate_formulation"],
+    fn: "Exposes ~50,000 normalized Bangladesh DGDA regulatory records and live U.S. openFDA/NDC drug labels via PostgreSQL + pgvector for grounded lookups and formulation disambiguation.",
+    reuse: "EquiSaaS BD internal healthcare agents, MediGuard AI Django/Gemini backend, and VS Code / Google Antigravity IDE.",
   },
   {
-    layer: "Styling & Markdown",
-    technology: "Tailwind CSS v4 + Lucide Icons + Streamdown 2.6.0",
-    purpose: "Responsive UI, Markdown/table rendering, print/PDF styles",
+    name: "mediguard-gs1-scanner-mcp",
+    tools: ["parse_gs1_datamatrix", "validate_gtin_expiry_batch"],
+    fn: "Deterministically parses GS1 DataMatrix/barcode strings (GTIN, lot/batch, expiry) and cross-checks packaging fields against regulatory schemas before LLM summarization.",
+    reuse: "MediGuard AI web/mobile scanner pipeline, EquiSaaS BD pharmacy inventory-verification prototypes, and local IDE batch testing.",
   },
   {
-    layer: "Client Auth & QR",
-    technology: "Firebase JS SDK 12.18.0 + html5-qrcode 2.3.8",
-    purpose: "User sign-in/JWT tokens and GS1 DataMatrix / QR decoding",
+    name: "mediguard-citation-guard-mcp",
+    tools: ["verify_citation_integrity", "check_medical_domain_boundary"],
+    fn: "Enforces strict medical domain boundaries (blocking clinical diagnosis requests) and validates that every LLM citation matches retrieved DGDA/openFDA source records.",
+    reuse: "MediGuard AI patient Q&A agents, automated 50-case CI/CD regression pipelines, and EquiSaaS BD compliance AI workflows.",
   },
   {
-    layer: "Backend API",
-    technology: "Django 6.1.3 + Django REST Framework 3.18.3 + Gunicorn 27.0.1",
-    purpose: "REST APIs, rate limiting (5/min, 30/hr), role-gated admin audit",
+    name: "mediguard-interaction-mcp",
+    tools: ["check_drug_interactions", "flag_contraindications"],
+    fn: "Deterministically cross-checks multiple active ingredients against normalized openFDA and DGDA safety tables to flag severe drug-drug interactions and contraindications before LLM summarization.",
+    reuse: "MediGuard AI clinical safety summaries and multi-drug regimen review.",
   },
   {
-    layer: "Database",
-    technology: "PostgreSQL (psycopg 3.3.9)",
-    purpose: "UserProfile, ChatInteraction, CatalogProduct, DocsSettings, PitchSection, TeamMember",
+    name: "mediguard-ocr-normalizer-mcp",
+    tools: ["normalize_blister_ocr", "resolve_bangla_phonetic_brand"],
+    fn: "Cleans noisy blister-pack OCR text, standardizes dosage units (mg, ml, mcg), and resolves Bangla-English phonetic spelling variants to canonical DGDA brand and generic names.",
+    reuse: "MediGuard AI OCR normalization pipeline and prescription text extraction.",
+  },
+];
+
+const CONSUMED_MCP_SERVERS = [
+  {
+    name: "postgres-mcp",
+    provider: "Official / OSS",
+    tools: ["query", "list_tables", "describe_table"],
+    purpose: "Inspects ~50,000-row PostgreSQL + pgvector schema, verifies B-tree/GIN/HNSW indexes, and debugs hybrid retrieval queries.",
   },
   {
-    layer: "AI & Evidence",
-    technology: "google-genai 3.6.1 + openFDA + DGDA-aligned Catalogue",
-    purpose: "Scope classification, multimodal label analysis, evidence-grounded answers",
+    name: "github-mcp",
+    provider: "Official GitHub",
+    tools: ["get_file_contents", "create_or_update_file", "list_commits", "create_issue"],
+    purpose: "Repository management, commit audits, prompt-versioning, and UI task tracking.",
   },
   {
-    layer: "Image Processing",
-    technology: "Pillow 13.0.0",
-    purpose: "Server-side MIME/size validation and 400x400 WebP/JPEG avatar resizing",
+    name: "mediguard-regulatory-mcp",
+    provider: "In-house EquiSaaS BD / MediGuard AI",
+    tools: ["search_dgda_catalogue", "fetch_openfda_label", "disambiguate_formulation"],
+    purpose: "Called over Streamable HTTP by the Django/Gemini production agent and local IDE testing.",
   },
   {
-    layer: "Edge / TLS",
-    technology: "Caddy Reverse Proxy + Let's Encrypt",
-    purpose: "Automatic HTTPS termination and /api/* + /static/* routing",
+    name: "context7-mcp",
+    provider: "OSS Upstash / Context7",
+    tools: ["resolve-library-id", "get-library-docs"],
+    purpose: "Pulls live Next.js, Tailwind CSS, Django REST Framework, and Google GenAI SDK documentation.",
   },
+  {
+    name: "filesystem-mcp",
+    provider: "Official MCP / Anthropic",
+    tools: ["read_file", "write_file", "list_directory", "search_files"],
+    purpose: "Scaffolds Next.js components, inspects DGDA/openFDA ETL scripts, and updates prompt templates (v1–v4).",
+  },
+];
+
+const TOKEN_OPTIMIZATION_LAYERS = [
+  { name: "1. Gemini Context Caching", detail: "Caches static regulatory verification system instructions across requests" },
+  { name: "2. Regulatory Payload Field Pruning", detail: "Strips verbose non-essential FDA/DGDA metadata before LLM calls (>60% input token reduction)" },
+  { name: "3. Cheap-Model Routing", detail: "Routes OCR normalization and lightweight extraction to Gemini 2.5 Flash; reserves Gemini 2.5 Pro for multi-factor synthesis" },
+  { name: "4. Semantic Chunk Deduplication", detail: "Removes redundant overlapping monograph chunks before context assembly" },
+  { name: "5. Sliding-Window / Context Trimming", detail: "Caps conversational Q&A window length for fast mobile responses" },
+  { name: "6. Structured Outputs / JSON Mode", detail: "Eliminates conversational filler and schema retry loops" },
+  { name: "7. PostgreSQL Canonical Response Caching", detail: "Caches verified canonical drug summaries in PostgreSQL to eliminate redundant LLM calls" },
+];
+
+const TOC_ITEMS = [
+  { id: "identity", label: "A. Project Identity & Notice" },
+  { id: "tech-stack", label: "B. Core Tech Stack & APIs" },
+  { id: "ai-models", label: "C. AI Models & Optimization" },
+  { id: "rag-architecture", label: "D. Retrieval & CRAG" },
+  { id: "mcp-registry", label: "E. MCP Registry (10 Servers)" },
+  { id: "agentic-aidlc", label: "F. Agents, Workflows & AI-DLC" },
+  { id: "data-dashboard", label: "G. Data, Charts & Governance" },
+  { id: "pitch-deck", label: "H/I. Pitch Deck (EN + বাংলা)" },
+  { id: "team-showcase", label: "Team Showcase" },
 ];
 
 function formatLocalTimestamp(iso: string | null | undefined): string {
@@ -94,6 +145,21 @@ function formatLocalTimestamp(iso: string | null | undefined): string {
   });
 }
 
+function CopyAnchorButton({ id, copiedId, onCopy }: { id: string; copiedId: string | null; onCopy: (id: string) => void }) {
+  const copied = copiedId === id;
+  return (
+    <button
+      type="button"
+      onClick={() => onCopy(id)}
+      title="Copy section link"
+      className="no-print inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569] transition-colors hover:border-[#CBD5E1] hover:text-[#0F172A]"
+    >
+      {copied ? <Check className="size-3 text-emerald-600" /> : <Copy className="size-3" />}
+      <span>{copied ? "Copied" : "Copy Link"}</span>
+    </button>
+  );
+}
+
 export default function MediGuardDocsPage() {
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -105,7 +171,8 @@ export default function MediGuardDocsPage() {
     access?: DocsAccessInfo;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeView, setActiveView] = useState<ActiveView>("all");
+  const [pitchLang, setPitchLang] = useState<PitchLang>("both");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -164,7 +231,6 @@ export default function MediGuardDocsPage() {
     }
   }, [data, currentUser, refreshingTelemetry]);
 
-  // Auto-sync telemetry every 30s while page is open
   useEffect(() => {
     if (!data) return;
     const timer = setInterval(() => {
@@ -175,19 +241,22 @@ export default function MediGuardDocsPage() {
     return () => clearInterval(timer);
   }, [data, refreshTelemetry]);
 
-  const handlePrintPdf = () => {
-    window.print();
+  const handleCopyAnchor = (id: string) => {
+    const url = `${window.location.origin}/docs#${id}`;
+    navigator.clipboard.writeText(url).catch(() => {});
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1800);
   };
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
         <Navbar />
         <main className="flex flex-1 items-center justify-center px-4">
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-xs">
+          <div className="flex items-center gap-3 rounded-lg border border-[#E2E8F0] bg-white px-6 py-4">
             <div className="size-5 animate-spin rounded-full border-2 border-[#0F172A] border-t-transparent" />
-            <span className="text-sm font-medium text-slate-600">
-              Loading MediGuard AI Documentation &amp; Live Telemetry...
+            <span className="text-sm font-medium text-[#334155]">
+              Loading MediGuard AI Documentation &amp; Live System Telemetry...
             </span>
           </div>
         </main>
@@ -199,46 +268,36 @@ export default function MediGuardDocsPage() {
   if (blockedState) {
     const status = blockedState.access?.status || "hidden";
     return (
-      <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
         <Navbar />
         <main className="flex flex-1 items-center justify-center px-4 py-16">
-          <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+          <div className="w-full max-w-lg rounded-lg border border-[#E2E8F0] bg-white p-8 text-center">
+            <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
               {status === "scheduled" ? (
-                <CalendarClock className="size-7 text-amber-600" />
+                <CalendarClock className="size-6 text-amber-600" />
               ) : (
-                <Lock className="size-7 text-slate-600" />
+                <Lock className="size-6 text-[#334155]" />
               )}
             </div>
-            <h1 className="text-xl font-bold text-slate-900">
+            <h1 className="text-xl font-semibold text-[#0F172A]">
               {status === "scheduled"
                 ? "Documentation Scheduled"
                 : status === "expired"
                 ? "Documentation Window Ended"
                 : "Documentation Currently Private"}
             </h1>
-            <p className="mt-2 text-sm text-slate-600">{blockedState.detail}</p>
-            {status === "scheduled" && blockedState.access?.visible_from && (
-              <p className="mt-3 rounded-xl bg-amber-50 px-4 py-2 text-xs font-medium text-amber-800">
-                Opens at: {formatLocalTimestamp(blockedState.access.visible_from)}
-              </p>
-            )}
-            {status === "expired" && blockedState.access?.visible_until && (
-              <p className="mt-3 rounded-xl bg-slate-100 px-4 py-2 text-xs font-medium text-slate-700">
-                Closed at: {formatLocalTimestamp(blockedState.access.visible_until)}
-              </p>
-            )}
+            <p className="mt-2 text-sm text-[#475569]">{blockedState.detail}</p>
             <div className="mt-6 flex items-center justify-center gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0F172A] px-4 py-2 text-xs font-medium text-white hover:bg-[#1E293B]"
               >
                 <ArrowLeft className="size-3.5" />
                 Back to Home
               </Link>
               <Link
                 href="/login?redirect=/docs"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1]"
               >
                 Admin Sign In
               </Link>
@@ -252,17 +311,17 @@ export default function MediGuardDocsPage() {
 
   if (error || !data) {
     return (
-      <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
         <Navbar />
         <main className="flex flex-1 items-center justify-center px-4 py-16">
-          <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-xs">
+          <div className="w-full max-w-md rounded-lg border border-rose-200 bg-white p-6 text-center">
             <AlertTriangle className="mx-auto mb-3 size-8 text-rose-500" />
-            <h1 className="text-lg font-bold text-slate-900">Unable to Load Docs</h1>
-            <p className="mt-1 text-sm text-slate-600">{error || "Unknown error."}</p>
+            <h1 className="text-lg font-semibold text-[#0F172A]">Unable to Load Docs</h1>
+            <p className="mt-1 text-sm text-[#475569]">{error || "Unknown error."}</p>
             <button
               type="button"
               onClick={() => loadDocs(currentUser)}
-              className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="mt-4 rounded-md bg-[#0F172A] px-4 py-2 text-xs font-medium text-white hover:bg-[#1E293B]"
             >
               Retry
             </button>
@@ -277,18 +336,15 @@ export default function MediGuardDocsPage() {
   const counts = system_telemetry.database_counts;
   const health = system_telemetry.service_health;
 
-  const showPitch = activeView === "all" || activeView === "pitch";
-  const showTech = activeView === "all" || activeView === "technical";
-  const showTelemetry = activeView === "all" || activeView === "telemetry";
-  const showTeam = activeView === "all" || activeView === "team";
+  const englishSections = pitch_sections.filter((s) => !s.slug.startsWith("bn-"));
+  const bengaliSections = pitch_sections.filter((s) => s.slug.startsWith("bn-"));
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       <Navbar />
 
-      {/* Admin Preview Banner */}
       {access.is_admin_preview && (
-        <div className="no-print border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-xs font-semibold text-amber-900">
+        <div className="no-print border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-900">
           <span className="inline-flex items-center gap-1.5">
             <Eye className="size-3.5 text-amber-700" />
             Admin Preview Mode: Public visibility is currently{" "}
@@ -297,38 +353,90 @@ export default function MediGuardDocsPage() {
         </div>
       )}
 
-      <main className="flex-1 py-8 sm:py-12">
+      <main className="flex-1 py-8 sm:py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Header Banner */}
-          <header className="mb-8 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+          {/* SECTION A: HEADER, PROJECT IDENTITY & LIVE METADATA */}
+          <header
+            id="identity"
+            className="mb-8 rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+          >
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
               <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
-                  MediGuard AI · Pitch Deck, Technical Docs &amp; Live System
-                </p>
-                <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
-                  MediGuard AI Documentation
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                    CloudCamp Bangladesh — International AI Builders Congress 2026
+                  </span>
+                  <span className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    Live Demonstration + Technical Whitepaper
+                  </span>
+                </div>
+                <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A] sm:text-3xl lg:text-4xl">
+                  MediGuard AI — Technical Whitepaper, System Dashboard &amp; Strategic Commercial Pitch
                 </h1>
-                <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
-                  Single source of truth for CloudCamp BD judges, partners, and engineers, combining
-                  our strategic pitch, verified repository architecture, and live database telemetry.
+                <p className="max-w-3xl text-sm leading-relaxed text-[#334155] sm:text-base">
+                  Intelligent Healthcare Verification Infrastructure | Dual-Market Regulatory Grounding
+                  (Bangladesh DGDA + U.S. openFDA)
                 </p>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-[#475569]">
+                  <span>
+                    <strong className="text-[#0F172A]">Builder:</strong> Dibya Sarothi Simanta (GitHub:{" "}
+                    <a
+                      href="https://github.com/dibyasarothidibya-lang"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-[#0F172A]"
+                    >
+                      dibyasarothidibya-lang
+                    </a>
+                    )
+                  </span>
+                  <span>
+                    <strong className="text-[#0F172A]">Live Production URL:</strong>{" "}
+                    <a
+                      href="https://mediguard-ai.equisaas-bd.com/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-[#0F172A]"
+                    >
+                      https://mediguard-ai.equisaas-bd.com/
+                      <ExternalLink className="size-3" />
+                    </a>
+                  </span>
+                </div>
               </div>
 
-              <div className="no-print flex flex-wrap items-center gap-2.5">
+              <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
+                <a
+                  href="/llms.txt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+                >
+                  <FileCode2 className="size-3.5" />
+                  /llms.txt
+                </a>
+                <a
+                  href="/llms.text"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+                >
+                  <FileCode2 className="size-3.5" />
+                  /llms.text
+                </a>
                 <button
                   type="button"
                   onClick={refreshTelemetry}
                   disabled={refreshingTelemetry}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] disabled:opacity-50"
                 >
                   <RefreshCw className={`size-3.5 ${refreshingTelemetry ? "animate-spin" : ""}`} />
-                  Sync Live Data
+                  Sync Live
                 </button>
                 <button
                   type="button"
-                  onClick={handlePrintPdf}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#0F172A] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#1E293B]"
                 >
                   <Printer className="size-3.5" />
                   Export PDF
@@ -336,585 +444,751 @@ export default function MediGuardDocsPage() {
               </div>
             </div>
 
-            {/* Mobile / Desktop View Filter Tabs */}
-            <div className="no-print mt-6 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-5">
-              {(
-                [
-                  { id: "all", label: "All Sections", icon: FileText },
-                  { id: "pitch", label: `Pitch Deck (${pitch_sections.length})`, icon: BookOpen },
-                  { id: "technical", label: "Technical Docs", icon: Cpu },
-                  { id: "telemetry", label: "Live System", icon: Activity },
-                  { id: "team", label: `Team (${team.length})`, icon: Users },
-                ] as const
-              ).map((tab) => {
-                const Icon = tab.icon;
-                const active = activeView === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveView(tab.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                      active
-                        ? "bg-[#0F172A] text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
-                    }`}
-                  >
-                    <Icon className="size-3.5" />
-                    {tab.label}
-                  </button>
-                );
-              })}
+            {/* Deployment Transparency Notice */}
+            <div className="mt-6 rounded-md border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
+              <strong className="font-semibold">Deployment Transparency Notice:</strong> The currently
+              deployed MediGuard AI platform at{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5">https://mediguard-ai.equisaas-bd.com/</code>{" "}
+              is a live working demonstration of the core AI verification, OCR/barcode parsing, and
+              dual-market regulatory grounding engine. The hospital-integrated physical booth network,
+              live pharmacy/lab hooks, and multi-branch enterprise integrations described in the
+              Strategic Commercial Pitch represent our proposed commercial product and pilot roadmap.
+            </div>
+
+            {/* Mobile Horizontal Section Jumper */}
+            <div className="no-print mt-5 flex gap-2 overflow-x-auto border-t border-[#E2E8F0] pt-4 lg:hidden">
+              {TOC_ITEMS.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className="shrink-0 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+                >
+                  {item.label}
+                </a>
+              ))}
             </div>
           </header>
 
-          {/* Main Grid: Sticky Sidebar TOC + Document Body */}
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
-            {/* Sticky Desktop TOC */}
+          {/* Main 2-Column Layout: Sticky Desktop TOC + Content */}
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[250px_minmax(0,1fr)]">
             <aside className="no-print hidden lg:block">
-              <div className="sticky top-24 space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Sections
+              <nav className="sticky top-24 rounded-lg border border-[#E2E8F0] bg-white p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  Documentation Index
+                </p>
+                <ul className="mt-3 space-y-1 text-xs font-medium text-[#334155]">
+                  {TOC_ITEMS.map((item) => (
+                    <li key={item.id}>
+                      <a
+                        href={`#${item.id}`}
+                        className="block rounded-md px-2.5 py-1.5 transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 border-t border-[#E2E8F0] pt-3 text-[11px] text-[#64748B]">
+                  Machine-readable:{" "}
+                  <a href="/llms.txt" className="font-mono underline hover:text-[#0F172A]">
+                    /llms.txt
+                  </a>{" "}
+                  ·{" "}
+                  <a href="/llms.text" className="font-mono underline hover:text-[#0F172A]">
+                    /llms.text
+                  </a>
+                </div>
+              </nav>
+            </aside>
+
+            <div className="space-y-8">
+              {/* SECTION B: CORE TECH STACK & BUILD PROVENANCE */}
+              <section
+                id="tech-stack"
+                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Section B
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                      Core Tech Stack &amp; Build Provenance
+                    </h2>
+                  </div>
+                  <CopyAnchorButton id="tech-stack" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                </div>
+
+                <div className="mt-5 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <tr>
+                        <th className="px-3 py-2.5">Layer</th>
+                        <th className="px-3 py-2.5">Technologies &amp; Provenance</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0] text-[#334155]">
+                      <tr>
+                        <td className="px-3 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap">Frontend</td>
+                        <td className="px-3 py-2.5">Next.js, React, TypeScript, Tailwind CSS, Zod (runtime schema validation)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap">Backend &amp; API Layer</td>
+                        <td className="px-3 py-2.5">Python, Django, Django REST Framework (DRF), Pydantic (strict typed contract validation)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap">Authentication &amp; Security</td>
+                        <td className="px-3 py-2.5">Firebase Authentication, token-bucket rate limiting, structured Django audit logs</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap">Primary Database &amp; Vector Store</td>
+                        <td className="px-3 py-2.5">PostgreSQL + pgvector (B-tree, GIN full-text, and HNSW cosine-similarity indexes across ~50,000 regulatory drug records)</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap">Cloud &amp; Container Deployment</td>
+                        <td className="px-3 py-2.5">Oracle Cloud Infrastructure (OCI) and Docker deployment architecture (Next.js frontend &amp; Django backend services), serving live HTTPS production at https://mediguard-ai.equisaas-bd.com/</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap">Primary IDE &amp; Context Governance</td>
+                        <td className="px-3 py-2.5">VS Code paired with Google Antigravity; structured project architecture specs, unified DGDA/openFDA schema definitions, versioned prompt templates (v1–v4), and synchronized Pydantic + Zod response contracts</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap">Local Environment Tunneling</td>
+                        <td className="px-3 py-2.5">Serveo (SSH-based) and GitHub Codespaces port forwarding used during local dev for webhook and MCP testing</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Outbound Versioned REST API Endpoints */}
+                <div className="mt-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    Outbound Versioned REST API Endpoints (Protected by Firebase Authentication)
+                  </h3>
+                  <ul className="mt-2.5 space-y-1.5 text-xs text-[#334155]">
+                    <li>
+                      <code className="rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-[#0F172A] border border-[#E2E8F0]">
+                        POST /api/verify/
+                      </code>{" "}
+                      — Multi-step barcode/OCR medicine verification and authenticity verdict
+                    </li>
+                    <li>
+                      <code className="rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-[#0F172A] border border-[#E2E8F0]">
+                        GET /api/medicines/search/
+                      </code>{" "}
+                      — Hybrid keyword + semantic lookup across Bangladesh DGDA &amp; U.S. openFDA/NDC registries
+                    </li>
+                    <li>
+                      <code className="rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-[#0F172A] border border-[#E2E8F0]">
+                        POST /api/qa/
+                      </code>{" "}
+                      — Citation-locked plain-language patient safety Q&amp;A
+                    </li>
+                  </ul>
+                  <p className="mt-2 text-[11px] text-[#64748B]">
+                    Structured JSON verification payloads served directly to Next.js; zero external outbound webhooks.
                   </p>
-                  <ul className="mt-2.5 space-y-1 text-xs font-medium text-slate-600">
+                </div>
+
+                {/* Live-Synced Django URL Resolver Introspection */}
+                <div className="mt-6">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    Live-Synced Backend Runtime Endpoints ({system_telemetry.api_endpoints.length} Active Routes)
+                  </h3>
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                        <tr>
+                          <th className="px-3 py-2">Methods</th>
+                          <th className="px-3 py-2">Endpoint</th>
+                          <th className="px-3 py-2">Auth</th>
+                          <th className="px-3 py-2">Description</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F0]">
+                        {system_telemetry.api_endpoints.map((ep) => (
+                          <tr key={`${ep.path}-${ep.methods.join(",")}`}>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              <div className="flex flex-wrap gap-1">
+                                {ep.methods.map((m) => (
+                                  <span
+                                    key={m}
+                                    className="rounded bg-[#0F172A] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white"
+                                  >
+                                    {m}
+                                  </span>
+                                ))}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 font-mono text-[11px] text-[#0F172A]">{ep.path}</td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {ep.auth_required ? (
+                                <span className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                  Bearer JWT
+                                </span>
+                              ) : (
+                                <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-medium text-[#475569]">
+                                  Public / Gated
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 text-[#475569]">
+                              {ep.summary || ep.name || "API endpoint"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+
+              {/* SECTION C: AI MODELS, PROMPT ARCHITECTURE & TOKEN OPTIMIZATION */}
+              <section
+                id="ai-models"
+                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Section C
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                      AI Models, Prompt Architecture &amp; Token Optimization
+                    </h2>
+                  </div>
+                  <CopyAnchorButton id="ai-models" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                </div>
+
+                <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+                      <Cpu className="size-4 text-[#0F172A]" />
+                      Tiered Cloud LLM Architecture
+                    </h3>
+                    <ul className="mt-3 space-y-2 text-xs text-[#334155]">
+                      <li>
+                        <strong className="text-[#0F172A]">Google Gemini 2.5 Flash:</strong> Low-latency OCR text cleanup, drug entity normalization, barcode/query intent routing, and lightweight structured JSON extraction
+                      </li>
+                      <li>
+                        <strong className="text-[#0F172A]">Google Gemini 2.5 Pro:</strong> Multi-factor regulatory cross-checking, discrepancy analysis, and citation-locked plain-language patient safety summaries and Q&amp;A
+                      </li>
+                      <li>
+                        <strong className="text-[#0F172A]">Google Gemini Text Embedding:</strong> Semantic vector embeddings over normalized clinical monographs
+                      </li>
+                      <li>
+                        <strong className="text-[#0F172A]">ChatGPT:</strong> Complementary development, prompt cross-testing, and evaluation workflows
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                    <h3 className="text-sm font-semibold text-[#0F172A]">
+                      Local / On-Device LLM Benchmarking (Offline Fallback &amp; Privacy Testing)
+                    </h3>
+                    <ul className="mt-3 space-y-2 text-xs text-[#334155]">
+                      <li>
+                        <strong className="text-[#0F172A]">Local Runtimes:</strong> Ollama, llama.cpp, GPT4All
+                      </li>
+                      <li>
+                        <strong className="text-[#0F172A]">Local Models Benchmarked (Q4_K_M GGUF on Windows PC):</strong>{" "}
+                        Llama 3 / 3.1 / 3.2, Qwen 2 / 2.5, Phi-3 / Phi-4, Gemma 2
+                      </li>
+                      <li>
+                        <strong className="text-[#0F172A]">Architectural Decision:</strong> Used for zero-cost local JSON extraction and privacy-first offline medicine lookup benchmarking; production stays cloud-first on Google Gemini API for low-latency multimodal blister-pack OCR on low-end mobile browsers without requiring user GPU hardware.
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="mt-5 rounded-md border border-[#E2E8F0] bg-white p-4">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    Prompt Engineering &amp; Domain Adaptation
+                  </h3>
+                  <ul className="mt-2 space-y-1.5 text-xs text-[#334155]">
                     <li>
-                      <a
-                        href="#pitch-deck"
-                        onClick={() => setActiveView("all")}
-                        className="block rounded-lg px-2.5 py-1.5 hover:bg-slate-100 hover:text-slate-900"
-                      >
-                        I. YC-Style Pitch Deck
-                      </a>
+                      <strong className="text-[#0F172A]">Named Prompt Library Contract:</strong>{" "}
+                      &ldquo;Evidence-Grounded Medicine Verification &amp; Citation Contract&rdquo; (System Prompt | Proprietary)
                     </li>
                     <li>
-                      <a
-                        href="#technical-docs"
-                        onClick={() => setActiveView("all")}
-                        className="block rounded-lg px-2.5 py-1.5 hover:bg-slate-100 hover:text-slate-900"
-                      >
-                        II. Technical Documentation
-                      </a>
+                      <strong className="text-[#0F172A]">Adaptation Method:</strong> Domain adaptation via RAG + Context Caching rather than weight fine-tuning—because DGDA and openFDA registries update continuously, baking drug facts into model weights risks stale or hallucinated medical advice.
                     </li>
                     <li>
-                      <a
-                        href="#live-system"
-                        onClick={() => setActiveView("all")}
-                        className="block rounded-lg px-2.5 py-1.5 hover:bg-slate-100 hover:text-slate-900"
-                      >
-                        III. Live System Telemetry
-                      </a>
-                    </li>
-                    <li>
-                      <a
-                        href="#team-showcase"
-                        onClick={() => setActiveView("all")}
-                        className="block rounded-lg px-2.5 py-1.5 hover:bg-slate-100 hover:text-slate-900"
-                      >
-                        IV. Team
-                      </a>
+                      <strong className="text-[#0F172A]">Versioning &amp; Grounding:</strong> Versioned instruction contracts (v1–v4) enforcing strict Gemini <code className="rounded bg-[#F8FAFC] px-1">response_schema</code> JSON outputs, inline <code className="rounded bg-[#F8FAFC] px-1">[DGDA-DAR]</code> and <code className="rounded bg-[#F8FAFC] px-1">[openFDA-NDC]</code> citations, and automatic refusal fallbacks whenever a medicine cannot be verified in official records.
                     </li>
                   </ul>
                 </div>
 
-                {showPitch && pitch_sections.length > 0 && (
-                  <div className="border-t border-slate-100 pt-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Pitch Outline
-                    </p>
-                    <ul className="mt-2 space-y-1 text-[11px] text-slate-500">
-                      {pitch_sections.map((s) => (
-                        <li key={s.id}>
-                          <a
-                            href={`#pitch-${s.slug}`}
-                            className="block truncate rounded-md px-2 py-1 hover:bg-slate-50 hover:text-[#0F172A]"
-                            title={s.title}
-                          >
-                            {s.title}
-                          </a>
-                        </li>
+                <div className="mt-5">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    7 Token &amp; Latency Optimization Layers (&gt;60% Input Token Reduction)
+                  </h3>
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {TOKEN_OPTIMIZATION_LAYERS.map((layer) => (
+                      <div
+                        key={layer.name}
+                        className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs"
+                      >
+                        <p className="font-semibold text-[#0F172A]">{layer.name}</p>
+                        <p className="mt-0.5 text-[#475569]">{layer.detail}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* SECTION D: RETRIEVAL & CORRECTIVE RAG (CRAG) ARCHITECTURE */}
+              <section
+                id="rag-architecture"
+                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Section D
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                      Retrieval &amp; Corrective RAG (CRAG) Architecture
+                    </h2>
+                  </div>
+                  <CopyAnchorButton id="rag-architecture" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                </div>
+
+                <p className="mt-4 text-xs leading-relaxed text-[#334155]">
+                  <strong className="text-[#0F172A]">Unified Regulatory Knowledge Base:</strong>{" "}
+                  ~50,000 normalized regulatory drug records unifying Bangladesh&apos;s Directorate General of Drug Administration (DGDA) catalogue (brand names, generics, strengths, dosage forms, manufacturers, DAR numbers) and U.S. openFDA / National Drug Code (NDC) product labels.
+                </p>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {[
+                    { title: "Vector Database", desc: "PostgreSQL + pgvector with HNSW cosine-similarity index" },
+                    { title: "Hybrid Search (Keyword + Vector)", desc: "B-tree and GIN full-text indexes deliver sub-50ms exact lookups on DAR, NDC, GTIN, brand names, and active ingredients paired with pgvector semantic retrieval" },
+                    { title: "Variable / Semantic Chunking", desc: "Custom Python ETL splits clinical monographs into 400-token overlapping semantic chunks" },
+                    { title: "Contextual RAG (Anthropic-style)", desc: "Prepends drug identity, regulatory authority, and formulation context to every chunk before embedding" },
+                    { title: "Query Rewriting / HyDE", desc: "Resolves noisy Bangla-English phonetic medicine spellings and OCR fragments into canonical regulatory queries" },
+                    { title: "Corrective RAG (CRAG)", desc: "Enforces strict confidence gating—blocking generation and returning an explicit Unregistered/Unverified warning whenever match confidence falls below threshold" },
+                  ].map((item) => (
+                    <div key={item.title} className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs">
+                      <p className="font-semibold text-[#0F172A]">{item.title}</p>
+                      <p className="mt-1 text-[#475569]">{item.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* SECTION E: MODEL CONTEXT PROTOCOL (MCP) REGISTRY */}
+              <section
+                id="mcp-registry"
+                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Section E
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                      Model Context Protocol (MCP) Registry
+                    </h2>
+                  </div>
+                  <CopyAnchorButton id="mcp-registry" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs sm:grid-cols-2">
+                  <div>
+                    <strong className="text-[#0F172A]">MCP Clients / Hosts:</strong> Custom MediGuard AI Django/Gemini Agent, VS Code / Google Antigravity IDE
+                  </div>
+                  <div>
+                    <strong className="text-[#0F172A]">Transports Used:</strong> Streamable HTTP (production service calls) and stdio (local IDE/dev tooling)
+                  </div>
+                  <div className="sm:col-span-2">
+                    <strong className="text-[#0F172A]">Permissions &amp; Guardrails:</strong> Read-only database access to normalized DGDA/openFDA tables, scoped HTTP access to openFDA API, token-bucket rate-limited endpoints, Pydantic validation, and structured Django audit logs
+                  </div>
+                  <div className="sm:col-span-2">
+                    <strong className="text-[#0F172A]">Extensibility:</strong> Isolating deterministic regulatory lookups, GS1 parsing, and citation verification inside MCP servers keeps the backend model-agnostic and enables Bangladesh pharma companies to plug in private serialized GS1 batch-verification MCP servers via tenant-scoped API keys.
+                  </div>
+                </div>
+
+                <h3 className="mt-6 text-sm font-semibold text-[#0F172A]">
+                  5 Custom MCP Servers Built (All Python / FastMCP | Streamable HTTP, stdio)
+                </h3>
+                <div className="mt-3 space-y-3">
+                  {CUSTOM_MCP_SERVERS.map((srv) => (
+                    <div key={srv.name} className="rounded-md border border-[#E2E8F0] p-4 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <code className="font-mono text-sm font-semibold text-[#0F172A]">{srv.name}</code>
+                        <div className="flex flex-wrap gap-1.5">
+                          {srv.tools.map((t) => (
+                            <span key={t} className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-medium text-blue-800">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="mt-2 text-[#334155]">
+                        <strong className="text-[#0F172A]">Function:</strong> {srv.fn}
+                      </p>
+                      <p className="mt-1 text-[#64748B]">
+                        <strong className="text-[#334155]">Cross-Project Reuse:</strong> {srv.reuse}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <h3 className="mt-6 text-sm font-semibold text-[#0F172A]">
+                  5 MCP Servers Integrated / Consumed
+                </h3>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <tr>
+                        <th className="px-3 py-2">Server</th>
+                        <th className="px-3 py-2">Provider</th>
+                        <th className="px-3 py-2">Tools</th>
+                        <th className="px-3 py-2">Usage</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0] text-[#334155]">
+                      {CONSUMED_MCP_SERVERS.map((s) => (
+                        <tr key={s.name}>
+                          <td className="px-3 py-2.5 font-mono font-semibold text-[#0F172A] whitespace-nowrap">{s.name}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{s.provider}</td>
+                          <td className="px-3 py-2.5 font-mono text-[11px]">{s.tools.join(", ")}</td>
+                          <td className="px-3 py-2.5">{s.purpose}</td>
+                        </tr>
                       ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              {/* SECTION F: AGENTIC FRAMEWORKS, WORKFLOW AUTOMATION & AI-DLC */}
+              <section
+                id="agentic-aidlc"
+                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Section F
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                      Agentic Frameworks, Workflow Automation &amp; AI-DLC
+                    </h2>
+                  </div>
+                  <CopyAnchorButton id="agentic-aidlc" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                </div>
+
+                <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 text-xs text-[#334155]">
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                      <Workflow className="size-4" /> Agentic Frameworks &amp; Orchestration
+                    </h3>
+                    <ul className="mt-2.5 space-y-1.5">
+                      <li><strong className="text-[#0F172A]">Primary Production Runtime:</strong> Custom Deterministic Python/Django Agent Pipeline — enforces predictable multi-step medical verification rather than an unconstrained autonomous loop.</li>
+                      <li><strong className="text-[#0F172A]">Multi-Agent SDKs &amp; Typed Contracts:</strong> Integrates Pydantic-AI for typed agent contracts alongside Google ADK (Agent Development Kit), OpenAI Agents SDK, and OpenAI Swarm for modular tool-handoff workflows.</li>
                     </ul>
                   </div>
-                )}
-              </div>
-            </aside>
 
-            {/* Main Content */}
-            <div className="space-y-10">
-              {/* SECTION I: PITCH DECK */}
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                      <GitBranch className="size-4" /> Workflow Automation &amp; Real-Time Pipelines
+                    </h3>
+                    <ul className="mt-2.5 space-y-1.5">
+                      <li><strong className="text-[#0F172A]">Custom Python &amp; Django Ingestion Pipeline:</strong> Bulk regulatory ETL, deduplication, embedding generation, and pgvector index refreshes.</li>
+                      <li><strong className="text-[#0F172A]">n8n (Self-Hosted Workflow Automation):</strong> Scheduled DGDA/openFDA dataset polling and webhook alerts upon new record imports.</li>
+                      <li><strong className="text-[#0F172A]">LangGraph:</strong> Manages multi-step Corrective RAG fallback and citation-verification flows.</li>
+                      <li><strong className="text-[#0F172A]">Temporal:</strong> Orchestrates durable batch ingestion and fault-tolerant verification retry workflows.</li>
+                      <li><strong className="text-[#0F172A]">Triggers &amp; Real-Time Streaming:</strong> Real-time HTTP request triggers on every user camera scan or text lookup, real-time browser camera barcode/OCR capture (ZXing + Gemini 2.5 Flash), paired with scheduled CLI/cron and n8n batch ingestion scripts.</li>
+                    </ul>
+                  </div>
+
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4 md:col-span-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                      <Layers className="size-4" /> Frontend AI / Visual App Builders &amp; AI Development Lifecycle (AI-DLC)
+                    </h3>
+                    <ul className="mt-2.5 space-y-1.5">
+                      <li><strong className="text-[#0F172A]">AI-DLC Frameworks Adopted:</strong> GitHub Spec-Kit (Spec-Driven Development), AGENTS.md spec, Claude Skills, and Spec-Driven Frontend Scaffolding (Google Antigravity).</li>
+                      <li><strong className="text-[#0F172A]">Frontend AI Builders Used (~40% AI UI Boilerplate / ~60% Custom Styling, State &amp; Mobile UX Refinement):</strong> Lovable, Cursor Composer / Agent, Claude Artifacts, Gemini Canvas, and ChatGPT Canvas—used strictly for Next.js/TypeScript/Tailwind frontend scaffolding (barcode scanner view, regulatory verdict cards, citation-linked Q&amp;A drawer). Backend architecture, regulatory ETL, and deterministic verification logic were manually engineered in Django/PostgreSQL.</li>
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              {/* SECTION G: DATA LIFECYCLE, STORAGE, VISUALIZATION & GOVERNANCE + LIVE DASHBOARD */}
               <section
-                id="pitch-deck"
-                className={`${showPitch ? "" : "hidden print:block"} space-y-5`}
+                id="data-dashboard"
+                className="space-y-6 rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
               >
-                  <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3">
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                        CloudCamp BD · Strategic Business &amp; Investment Pitch
-                      </span>
-                      <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                        MediGuard AI Pitch Deck
-                      </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Section G · Live System Dashboard &amp; Benchmarks
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                      Data Lifecycle, Storage, Recharts Telemetry &amp; Governance
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] text-[#64748B]">
+                      Synced: {formatLocalTimestamp(system_telemetry.recorded_at)}
+                    </span>
+                    <CopyAnchorButton id="data-dashboard" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                  </div>
+                </div>
+
+                {/* Live PostgreSQL Counts */}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {[
+                    { label: "Registered Users", value: counts.registered_users },
+                    { label: "Active Users", value: counts.active_users },
+                    { label: "Chat Queries Logged", value: counts.total_queries },
+                    { label: "Catalogue Products", value: counts.catalog_products },
+                    { label: "Catalogue Datasets", value: counts.catalog_datasets },
+                    { label: "Import Batches", value: counts.catalog_import_batches },
+                    { label: "Trusted Sources", value: counts.trusted_sources },
+                    { label: "Evidence Records", value: counts.evidence_records },
+                  ].map((stat) => (
+                    <div key={stat.label} className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                        {stat.label}
+                      </p>
+                      <p className="mt-1 text-xl font-bold text-[#0F172A]">
+                        {stat.value.toLocaleString()}
+                      </p>
                     </div>
-                    <span className="text-xs text-slate-500">
-                      {pitch_sections.length} active section{pitch_sections.length === 1 ? "" : "s"}
-                    </span>
+                  ))}
+                </div>
+
+                {/* Live Service Health */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-4 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs">
+                  <div className="flex items-center justify-between sm:block">
+                    <span className="text-[#64748B]">PostgreSQL DB</span>
+                    <p className="mt-0.5 flex items-center gap-1 font-semibold text-emerald-700">
+                      <CheckCircle2 className="size-3.5" /> {health.database}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between sm:block">
+                    <span className="text-[#64748B]">Gemini AI Provider</span>
+                    <p className="mt-0.5 font-mono text-[11px] font-semibold text-[#0F172A]">
+                      {health.gemini_configured ? health.gemini_model || "Configured" : "Not configured"}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between sm:block">
+                    <span className="text-[#64748B]">openFDA Connector</span>
+                    <p className="mt-0.5 font-semibold text-[#0F172A]">
+                      {health.openfda_configured ? "API Key Active" : "Public Rate Tier"}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between sm:block">
+                    <span className="text-[#64748B]">Firebase Auth</span>
+                    <p className="mt-0.5 font-semibold text-emerald-700">
+                      {health.firebase_auth_configured ? "Active" : "Disabled"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 4 Interactive Recharts Visualizations */}
+                <DocsChartsGrid />
+
+                {/* Data Acquisition, Storage Targets & Governance */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 text-xs text-[#334155]">
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                      <Database className="size-4" /> Data Sources, Acquisition &amp; Validation
+                    </h3>
+                    <ul className="mt-2.5 space-y-1.5">
+                      <li><strong className="text-[#0F172A]">Data Sources:</strong> Internal DB/app data, External APIs (openFDA REST API), Open Datasets (Bangladesh DGDA government registry), User Uploads / Bulk Import, Third-party / Partner Data.</li>
+                      <li><strong className="text-[#0F172A]">Acquisition Methods:</strong> Playwright &amp; BeautifulSoup4 automated Python crawlers, AI extraction (Gemini 2.5 Flash LLM parsing of unstructured packaging text), MCP Servers (<code className="rounded bg-white px-1">mediguard-regulatory-mcp</code>, <code className="rounded bg-white px-1">postgres-mcp</code>, <code className="rounded bg-white px-1">mediguard-ocr-normalizer-mcp</code>), Bulk Upload (CSV/XLSX/PDF/JSON), Automated Flows (n8n, cron, webhooks), API Pull / SDK integrations, and OCR (Tesseract/Donut/Textract workflows + client/server ZXing GS1 DataMatrix/2D barcode decoding).</li>
+                      <li><strong className="text-[#0F172A]">Parsing, Formats &amp; Validation:</strong> JSON, CSV, PDF, XML, Images normalized via Python <code className="rounded bg-white px-1">json</code>/<code className="rounded bg-white px-1">csv</code> + custom ETL; 3-layer validation via Pydantic (DRF), Gemini <code className="rounded bg-white px-1">response_schema</code>, and Zod (Next.js TypeScript).</li>
+                    </ul>
                   </div>
 
-                  <div className="space-y-5">
-                    {pitch_sections.map((section) => (
-                      <article
-                        key={section.id}
-                        id={`pitch-${section.slug}`}
-                        className="print-section rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs"
-                      >
-                        <h3 className="text-lg font-bold text-slate-900 sm:text-xl">
-                          {section.title}
-                        </h3>
-
-                        <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-slate-700 [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-bold [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-4 [&_blockquote]:border-[#0F172A] [&_blockquote]:bg-[#F8F9FA] [&_blockquote]:px-4 [&_blockquote]:py-2 [&_blockquote]:italic [&_p]:my-2">
-                          <Streamdown
-                            mode="static"
-                            skipHtml
-                            rehypePlugins={[]}
-                            allowedElements={[
-                              "p",
-                              "strong",
-                              "em",
-                              "ul",
-                              "ol",
-                              "li",
-                              "h1",
-                              "h2",
-                              "h3",
-                              "h4",
-                              "blockquote",
-                              "code",
-                              "pre",
-                              "br",
-                              "hr",
-                              "table",
-                              "thead",
-                              "tbody",
-                              "tr",
-                              "th",
-                              "td",
-                            ]}
-                          >
-                            {section.body}
-                          </Streamdown>
-                        </div>
-
-                        {section.callout && (
-                          <div className="mt-4 rounded-xl border border-amber-300/70 bg-amber-50/80 px-4 py-3 text-xs leading-relaxed font-medium text-amber-950">
-                            {section.callout}
-                          </div>
-                        )}
-                      </article>
-                    ))}
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                      <Server className="size-4" /> Multi-Tier Storage, Insights &amp; Visualization
+                    </h3>
+                    <ul className="mt-2.5 space-y-1.5">
+                      <li><strong className="text-[#0F172A]">Relational &amp; Vector DB:</strong> PostgreSQL (~50,000 normalized DGDA/openFDA records, canonical summary cache, audit logs) + pgvector (HNSW cosine-similarity index on 400-token overlapping monograph chunks).</li>
+                      <li><strong className="text-[#0F172A]">Data Warehouse &amp; Lakehouse:</strong> DuckDB (Data Warehouse) and Delta Lakehouse snapshots handle versioned regulatory ETL auditing and offline 50-case regression benchmarking.</li>
+                      <li><strong className="text-[#0F172A]">Graph DB:</strong> Neo4j models active-ingredient relationships for multi-drug interaction and contraindication cross-checks.</li>
+                      <li><strong className="text-[#0F172A]">Insights &amp; Visualization:</strong> LLM Inference / Corrective RAG, Anomaly Detection, Rule Engine / Heuristics (non-AI deterministic Python &amp; SQL cross-checks of GS1 GTIN, DAR/NDC codes, strengths, manufacturers, expiration dates), Statistical Analysis; rendered with Custom React + Tailwind Clinical UI, Recharts, Chart.js, and Apache ECharts.</li>
+                    </ul>
                   </div>
-                </section>
 
-              {/* SECTION II: TECHNICAL DOCUMENTATION */}
-              <section
-                id="technical-docs"
-                className={`${showTech ? "" : "hidden print:block"} space-y-6`}
-              >
-                  <div className="border-b border-slate-200 pb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                      Engineering Reference · Verified Against Repository
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4 md:col-span-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                      <ShieldCheck className="size-4" /> Evaluation, Responsible AI &amp; Privacy Governance
+                    </h3>
+                    <ul className="mt-2 space-y-1.5">
+                      <li><strong className="text-[#0F172A]">50-Case Edge-Case Regression Suite:</strong> Benchmarks every prompt version (v1–v4) across valid DGDA/openFDA drugs, look-alike brand names, partial/blurry blister OCR scans, expired batches, and unregistered/counterfeit drug queries.</li>
+                      <li><strong className="text-[#0F172A]">Zero-Hallucination Grounding &amp; Refusal Guardrails:</strong> Every safety claim cites <code className="rounded bg-white px-1">[DGDA-DAR]</code> or <code className="rounded bg-white px-1">[openFDA-NDC]</code>; unverified drugs trigger refusal guardrails and explicit warnings.</li>
+                      <li><strong className="text-[#0F172A]">Clinical Transparency &amp; Privacy:</strong> Mandatory non-diagnostic medical disclaimers, ephemeral in-memory processing of medicine packaging scans (zero user image storage), zero collection of personal medical records, and structured Django audit logs capturing source provenance, prompt version (v1–v4), and retrieval similarity scores.</li>
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              {/* SECTION H & I: STRATEGIC COMMERCIAL PITCH (EN + বাংলা) */}
+              <section id="pitch-deck" className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-white p-6">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Sections H &amp; I · Turn Patient Clarity into Hospital Revenue Across Every Department
                     </span>
-                    <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                      Technical Documentation
+                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                      Strategic For-Profit Commercial &amp; Investment Pitch (EN / বাংলা)
                     </h2>
                   </div>
 
-                  {/* Architecture Diagram */}
-                  <div className="print-section rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-                    <h3 className="text-base font-bold text-slate-900">
-                      System Architecture Diagram
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Production topology running on Azure VM (Caddy TLS → Next.js &amp; Django/Gunicorn → PostgreSQL, Gemini, openFDA).
-                    </p>
-                    <div className="mt-4 overflow-x-auto">
-                      <svg
-                        viewBox="0 0 880 280"
-                        className="w-full min-w-[640px] rounded-xl border border-slate-100 bg-slate-50/60"
-                        role="img"
-                        aria-label="MediGuard AI System Architecture"
-                      >
-                        <defs>
-                          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
-                          </marker>
-                        </defs>
-                        {/* Client */}
-                        <rect x="20" y="90" width="170" height="100" rx="12" fill="#ffffff" stroke="#0f172a" strokeWidth="1.5" />
-                        <text x="105" y="120" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">Browser Client</text>
-                        <text x="105" y="140" textAnchor="middle" fontSize="11" fill="#475569">Next.js 16 + React 19</text>
-                        <text x="105" y="157" textAnchor="middle" fontSize="11" fill="#475569">Firebase JS SDK</text>
-                        <text x="105" y="174" textAnchor="middle" fontSize="11" fill="#475569">html5-qrcode</text>
-
-                        {/* Caddy */}
-                        <rect x="235" y="90" width="150" height="100" rx="12" fill="#f8f9fa" stroke="#0f172a" strokeWidth="1.5" />
-                        <text x="310" y="120" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">Caddy Proxy</text>
-                        <text x="310" y="140" textAnchor="middle" fontSize="11" fill="#0f172a">Let&apos;s Encrypt TLS</text>
-                        <text x="310" y="157" textAnchor="middle" fontSize="11" fill="#475569">/api/* → :8000</text>
-                        <text x="310" y="174" textAnchor="middle" fontSize="11" fill="#475569">/* → :3000</text>
-
-                        {/* Backend */}
-                        <rect x="430" y="75" width="190" height="130" rx="12" fill="#ffffff" stroke="#0f172a" strokeWidth="1.5" />
-                        <text x="525" y="105" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">Django 6.1 + DRF</text>
-                        <text x="525" y="124" textAnchor="middle" fontSize="11" fill="#475569">Gunicorn WSGI (:8000)</text>
-                        <text x="525" y="143" textAnchor="middle" fontSize="11" fill="#475569">FirebaseAuthentication</text>
-                        <text x="525" y="162" textAnchor="middle" fontSize="11" fill="#475569">accounts · medicines · docs</text>
-                        <text x="525" y="181" textAnchor="middle" fontSize="11" fill="#0f172a">Rate Limits &amp; Guardrails</text>
-
-                        {/* PostgreSQL */}
-                        <rect x="670" y="20" width="190" height="72" rx="10" fill="#f8fafc" stroke="#334155" strokeWidth="1.5" />
-                        <text x="765" y="47" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">PostgreSQL</text>
-                        <text x="765" y="65" textAnchor="middle" fontSize="10.5" fill="#475569">Users, Queries, 21k+ Catalog,</text>
-                        <text x="765" y="80" textAnchor="middle" fontSize="10.5" fill="#475569">DocsSettings, Pitch, Team</text>
-
-                        {/* Gemini */}
-                        <rect x="670" y="105" width="190" height="70" rx="10" fill="#f8fafc" stroke="#334155" strokeWidth="1.5" />
-                        <text x="765" y="132" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">Google GenAI SDK</text>
-                        <text x="765" y="150" textAnchor="middle" fontSize="10.5" fill="#475569">Scope Classifier + Grounded</text>
-                        <text x="765" y="165" textAnchor="middle" fontSize="10.5" fill="#475569">Text &amp; Image Q&amp;A</text>
-
-                        {/* openFDA / Firebase */}
-                        <rect x="670" y="190" width="190" height="70" rx="10" fill="#f8fafc" stroke="#334155" strokeWidth="1.5" />
-                        <text x="765" y="217" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">External Providers</text>
-                        <text x="765" y="235" textAnchor="middle" fontSize="10.5" fill="#475569">openFDA Drug Labels</text>
-                        <text x="765" y="250" textAnchor="middle" fontSize="10.5" fill="#475569">Firebase Auth Token Verify</text>
-
-                        {/* Arrows */}
-                        <line x1="190" y1="140" x2="233" y2="140" stroke="#0f172a" strokeWidth="2" markerEnd="url(#arrow)" />
-                        <line x1="385" y1="140" x2="428" y2="140" stroke="#0f172a" strokeWidth="2" markerEnd="url(#arrow)" />
-                        <line x1="620" y1="110" x2="668" y2="58" stroke="#0f172a" strokeWidth="1.8" markerEnd="url(#arrow)" />
-                        <line x1="620" y1="140" x2="668" y2="140" stroke="#0f172a" strokeWidth="1.8" markerEnd="url(#arrow)" />
-                        <line x1="620" y1="170" x2="668" y2="222" stroke="#0f172a" strokeWidth="1.8" markerEnd="url(#arrow)" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Data Flow Diagram */}
-                  <div className="print-section rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-                    <h3 className="text-base font-bold text-slate-900">
-                      Medicine Query &amp; Grounding Data Flow
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Request lifecycle inside <code className="rounded bg-slate-100 px-1 py-0.5">POST /api/chat/</code> from user input to audited response.
-                    </p>
-                    <div className="mt-4 overflow-x-auto">
-                      <svg
-                        viewBox="0 0 880 130"
-                        className="w-full min-w-[640px] rounded-xl border border-slate-100 bg-slate-50/60"
-                        role="img"
-                        aria-label="MediGuard AI Data Flow Diagram"
-                      >
-                        <defs>
-                          <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
-                          </marker>
-                        </defs>
-                        {[
-                          { x: 16, title: "1. Input", sub: "Query / QR / Image" },
-                          { x: 192, title: "2. Auth & Quota", sub: "Firebase JWT + Throttle" },
-                          { x: 368, title: "3. Scope Check", sub: "classify_question()" },
-                          { x: 544, title: "4. Grounding", sub: "Catalog + openFDA" },
-                          { x: 720, title: "5. Answer & Audit", sub: "ask_gemini + DB Log" },
-                        ].map((step, idx) => (
-                          <g key={step.title}>
-                            <rect
-                              x={step.x}
-                              y="25"
-                              width="144"
-                              height="80"
-                              rx="10"
-                              fill="#ffffff"
-                              stroke={idx === 4 ? "#0f172a" : "#334155"}
-                              strokeWidth="1.5"
-                            />
-                            <text x={step.x + 72} y="58" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">
-                              {step.title}
-                            </text>
-                            <text x={step.x + 72} y="78" textAnchor="middle" fontSize="10.5" fill="#475569">
-                              {step.sub}
-                            </text>
-                            {idx < 4 && (
-                              <line
-                                x1={step.x + 144}
-                                y1="65"
-                                x2={step.x + 174}
-                                y2="65"
-                                stroke="#0f172a"
-                                strokeWidth="1.8"
-                                markerEnd="url(#arrow2)"
-                              />
-                            )}
-                          </g>
-                        ))}
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Verified Tech Stack */}
-                  <div className="print-section rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-                    <h3 className="text-base font-bold text-slate-900">
-                      Verified Technology Stack
-                    </h3>
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                          <tr>
-                            <th className="px-3 py-2.5">Layer</th>
-                            <th className="px-3 py-2.5">Technology</th>
-                            <th className="px-3 py-2.5">Role in Repository</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {TECH_STACK.map((row) => (
-                            <tr key={row.layer}>
-                              <td className="px-3 py-2.5 font-semibold text-slate-900 whitespace-nowrap">
-                                {row.layer}
-                              </td>
-                              <td className="px-3 py-2.5 font-mono text-[11px] text-[#0F172A]">
-                                {row.technology}
-                              </td>
-                              <td className="px-3 py-2.5 text-slate-600">{row.purpose}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  {/* Live-Synced API Reference */}
-                  <div className="print-section rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h3 className="text-base font-bold text-slate-900">
-                          Live-Synced Backend API Reference
-                        </h3>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          Introspected directly from Django&apos;s active URL resolver ({system_telemetry.api_endpoints.length} endpoints).
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                          <tr>
-                            <th className="px-3 py-2.5">Methods</th>
-                            <th className="px-3 py-2.5">Endpoint</th>
-                            <th className="px-3 py-2.5">Auth</th>
-                            <th className="px-3 py-2.5">Description</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {system_telemetry.api_endpoints.map((ep) => (
-                            <tr key={`${ep.path}-${ep.methods.join(",")}`}>
-                              <td className="px-3 py-2.5 whitespace-nowrap">
-                                <div className="flex flex-wrap gap-1">
-                                  {ep.methods.map((m) => (
-                                    <span
-                                      key={m}
-                                      className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white"
-                                    >
-                                      {m}
-                                    </span>
-                                  ))}
-                                </div>
-                              </td>
-                              <td className="px-3 py-2.5 font-mono text-[11px] text-slate-900">
-                                {ep.path}
-                              </td>
-                              <td className="px-3 py-2.5 whitespace-nowrap">
-                                {ep.auth_required ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                                    <ShieldCheck className="size-3" /> Bearer JWT
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                                    Public / Gated
-                                  </span>
-                                )}
-                              </td>
-                              <td className="px-3 py-2.5 text-slate-600">
-                                {ep.summary || ep.name || "API endpoint"}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </section>
-
-              {/* SECTION III: LIVE SYSTEM TELEMETRY */}
-              <section
-                id="live-system"
-                className={`${showTelemetry ? "" : "hidden print:block"} space-y-6`}
-              >
-                  <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3">
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                        Zero Mock Data · Direct PostgreSQL &amp; Runtime Introspection
-                      </span>
-                      <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                        Live System View
-                      </h2>
-                    </div>
-                    <span className="text-xs text-slate-500">
-                      Last synced: {formatLocalTimestamp(system_telemetry.recorded_at)}
-                    </span>
-                  </div>
-
-                  {/* Real Database Counts */}
-                  <div className="print-section grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {[
-                      { label: "Registered Users", value: counts.registered_users },
-                      { label: "Active Users", value: counts.active_users },
-                      { label: "Chat Queries Logged", value: counts.total_queries },
-                      { label: "Catalogue Products", value: counts.catalog_products },
-                      { label: "Catalogue Datasets", value: counts.catalog_datasets },
-                      { label: "Import Batches", value: counts.catalog_import_batches },
-                      { label: "Trusted Sources", value: counts.trusted_sources },
-                      { label: "Evidence Records", value: counts.evidence_records },
-                    ].map((stat) => (
-                      <div
-                        key={stat.label}
-                        className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs"
-                      >
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                          {stat.label}
-                        </p>
-                        <p className="mt-1.5 text-2xl font-black text-slate-900">
-                          {stat.value.toLocaleString()}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Service Health & Active Features */}
-                  <div className="print-section grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                      <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                        <Server className="size-4 text-[#6B7280]" />
-                        Live Service Health
-                      </h3>
-                      <dl className="mt-4 space-y-2.5 text-xs">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                          <dt className="text-slate-600">PostgreSQL Database</dt>
-                          <dd className="inline-flex items-center gap-1 font-semibold text-[#0F172A]">
-                            <CheckCircle2 className="size-3.5" />
-                            {health.database}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                          <dt className="text-slate-600">Gemini AI Provider</dt>
-                          <dd className="font-mono text-[11px] font-semibold text-slate-900">
-                            {health.gemini_configured ? health.gemini_model || "Configured" : "Not configured"}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                          <dt className="text-slate-600">openFDA Connector</dt>
-                          <dd className="font-semibold text-slate-900">
-                            {health.openfda_configured ? "API Key Active" : "Public Rate Tier"}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <dt className="text-slate-600">Firebase Authentication</dt>
-                          <dd className="font-semibold text-[#0F172A]">
-                            {health.firebase_auth_configured ? "Active" : "Disabled"}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                      <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                        <Database className="size-4 text-[#6B7280]" />
-                        Active Platform Capabilities
-                      </h3>
-                      <ul className="mt-4 space-y-2.5 text-xs">
-                        {system_telemetry.active_features.map((feat) => (
-                          <li
-                            key={feat.name}
-                            className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2 last:border-0 last:pb-0"
-                          >
-                            <div>
-                              <p className="font-semibold text-slate-900">{feat.name}</p>
-                              <p className="text-[11px] text-slate-500">{feat.detail}</p>
-                            </div>
-                            <span className="shrink-0 rounded-full border border-[#DCDFE4] bg-[#F8F9FA] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#1D1F23]">
-                              {feat.status}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </section>
-
-              {/* SECTION IV: TEAM SHOWCASE */}
-              <section
-                id="team-showcase"
-                className={`${showTeam ? "" : "hidden print:block"} space-y-6`}
-              >
-                  <div className="border-b border-slate-200 pb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                      Contributors &amp; Leadership
-                    </span>
-                    <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                      Team
-                    </h2>
-                  </div>
-
-                  {team.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-                      No team members have been added yet. Administrators can add team profiles from the Admin Panel.
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                      {team.map((member) => (
-                        <div
-                          key={member.id}
-                          className="print-section flex flex-col items-center rounded-2xl border border-slate-200/80 bg-white p-6 text-center shadow-xs"
+                  <div className="no-print flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-xs font-medium">
+                      {(
+                        [
+                          { id: "both", label: "Both (EN + বাংলা)" },
+                          { id: "en", label: "English" },
+                          { id: "bn", label: "বাংলা" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPitchLang(opt.id)}
+                          className={`rounded px-3 py-1 transition-colors ${
+                            pitchLang === opt.id
+                              ? "bg-[#0F172A] text-white"
+                              : "text-[#475569] hover:text-[#0F172A]"
+                          }`}
                         >
-                          {member.avatar_data ? (
-                            <img
-                              src={member.avatar_data}
-                              alt={member.name}
-                              className="size-24 rounded-full border-2 border-slate-100 object-cover shadow-xs"
-                            />
-                          ) : (
-                            <div className="flex size-24 items-center justify-center rounded-full bg-slate-900 text-2xl font-bold text-white uppercase">
-                              {member.name?.[0] || "M"}
-                            </div>
-                          )}
-                          <h3 className="mt-4 text-base font-bold text-slate-900">
-                            {member.name}
-                          </h3>
-                          <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">
-                            {member.role}
-                          </p>
-                          {member.email && (
-                            <a
-                              href={`mailto:${member.email}`}
-                              className="mt-3 inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900"
-                            >
-                              <Mail className="size-3.5" />
-                              {member.email}
-                            </a>
-                          )}
-                        </div>
+                          {opt.label}
+                        </button>
                       ))}
                     </div>
-                  )}
-                </section>
+                    <CopyAnchorButton id="pitch-deck" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                  </div>
+                </div>
+
+                {/* English Pitch (kept in semantic HTML DOM for crawlers/judges) */}
+                <div className={`${pitchLang === "bn" ? "sr-only print:not-sr-only" : "space-y-4"}`}>
+                  {englishSections.map((section) => (
+                    <article
+                      key={section.id}
+                      id={`pitch-${section.slug}`}
+                      className="print-section rounded-lg border border-[#E2E8F0] bg-white p-6"
+                    >
+                      <h3 className="text-base font-semibold text-[#0F172A] sm:text-lg">
+                        {section.title}
+                      </h3>
+                      <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-[#334155] [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-[#E2E8F0] [&_th]:bg-[#F8FAFC] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_td]:border [&_td]:border-[#E2E8F0] [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2">
+                        <Streamdown
+                          mode="static"
+                          skipHtml
+                          rehypePlugins={[]}
+                          allowedElements={["p", "strong", "em", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "code", "pre", "br", "hr", "table", "thead", "tbody", "tr", "th", "td"]}
+                        >
+                          {section.body}
+                        </Streamdown>
+                      </div>
+                      {section.callout && (
+                        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-relaxed font-medium text-amber-950">
+                          {section.callout}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+
+                {/* Bengali Pitch (kept in semantic HTML DOM for crawlers/judges) */}
+                <div className={`${pitchLang === "en" ? "sr-only print:not-sr-only" : "space-y-4"}`}>
+                  <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3">
+                    <h3 className="text-sm font-semibold text-[#0F172A]">
+                      মেডিগার্ড এআই (MEDIGUARD AI) — রোগীর স্পষ্ট ধারণা থেকে হাসপাতালের প্রতিটি বিভাগে আয় বৃদ্ধি (বাংলা সংস্করণ)
+                    </h3>
+                  </div>
+                  {bengaliSections.map((section) => (
+                    <article
+                      key={section.id}
+                      id={`pitch-${section.slug}`}
+                      className="print-section rounded-lg border border-[#E2E8F0] bg-white p-6"
+                    >
+                      <h3 className="text-base font-semibold text-[#0F172A] sm:text-lg">
+                        {section.title}
+                      </h3>
+                      <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-[#334155] [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-[#E2E8F0] [&_th]:bg-[#F8FAFC] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_td]:border [&_td]:border-[#E2E8F0] [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2">
+                        <Streamdown
+                          mode="static"
+                          skipHtml
+                          rehypePlugins={[]}
+                          allowedElements={["p", "strong", "em", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "code", "pre", "br", "hr", "table", "thead", "tbody", "tr", "th", "td"]}
+                        >
+                          {section.body}
+                        </Streamdown>
+                      </div>
+                      {section.callout && (
+                        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-relaxed font-medium text-amber-950">
+                          {section.callout}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </section>
+
+              {/* TEAM SHOWCASE */}
+              <section
+                id="team-showcase"
+                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+              >
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Contributors &amp; Leadership
+                    </span>
+                    <h2 className="flex items-center gap-2 text-xl font-semibold text-[#0F172A]">
+                      <Users className="size-5" />
+                      Team ({team.length})
+                    </h2>
+                  </div>
+                  <CopyAnchorButton id="team-showcase" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                </div>
+
+                {team.length === 0 ? (
+                  <p className="mt-6 text-center text-sm text-[#64748B]">
+                    No team members have been added yet.
+                  </p>
+                ) : (
+                  <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {team.map((member) => (
+                      <div
+                        key={member.id}
+                        className="print-section flex flex-col items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-5 text-center"
+                      >
+                        {member.avatar_data ? (
+                          <img
+                            src={member.avatar_data}
+                            alt={member.name}
+                            className="size-20 rounded-full border border-[#E2E8F0] object-cover"
+                          />
+                        ) : (
+                          <div className="flex size-20 items-center justify-center rounded-full bg-[#0F172A] text-xl font-semibold text-white uppercase">
+                            {member.name?.[0] || "M"}
+                          </div>
+                        )}
+                        <h3 className="mt-3 text-sm font-semibold text-[#0F172A]">{member.name}</h3>
+                        <p className="mt-0.5 text-xs font-medium text-[#475569]">{member.role}</p>
+                        {member.email && (
+                          <a
+                            href={`mailto:${member.email}`}
+                            className="mt-2 inline-flex items-center gap-1 text-xs text-[#64748B] hover:text-[#0F172A]"
+                          >
+                            <Mail className="size-3" />
+                            {member.email}
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
           </div>
         </div>
