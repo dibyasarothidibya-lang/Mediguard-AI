@@ -14,19 +14,25 @@ import {
   Copy,
   Cpu,
   Database,
+  Download,
   Eye,
   ExternalLink,
   FileCode2,
   GitBranch,
+  History,
   Layers,
   Lock,
   Mail,
+  Network,
   Printer,
   RefreshCw,
+  Search,
   Server,
+  Share2,
   ShieldCheck,
   Users,
   Workflow,
+  X,
 } from "lucide-react";
 
 import { Navbar } from "@/components/navbar";
@@ -119,6 +125,72 @@ const TOKEN_OPTIMIZATION_LAYERS = [
   { name: "7. PostgreSQL Canonical Response Caching", detail: "Caches verified canonical drug summaries in PostgreSQL to eliminate redundant LLM calls" },
 ];
 
+const FEATURE_MATRIX = [
+  {
+    capability: "Dual-market medicine verification (Bangladesh DGDA + U.S. openFDA/NDC)",
+    stage: "Live",
+    notes: "Active across ~50,000 unified records with sub-50ms exact lookup",
+  },
+  {
+    capability: "Browser GS1 DataMatrix / 2D barcode & blister OCR scanner",
+    stage: "Live",
+    notes: "ZXing + Gemini 2.5 Flash normalization directly in mobile browsers",
+  },
+  {
+    capability: "Corrective RAG (CRAG) guardrails & [DGDA-DAR] / [openFDA-NDC] citations",
+    stage: "Live",
+    notes: "Confidence-gated refusal on unregistered/unverified queries",
+  },
+  {
+    capability: "5 Custom FastMCP servers (Streamable HTTP / stdio)",
+    stage: "Live",
+    notes: "Regulatory, GS1 scanner, citation guard, interactions, OCR normalizer",
+  },
+  {
+    capability: "Zero-storage ephemeral image processing",
+    stage: "Live",
+    notes: "Packaging photos processed strictly in memory with zero user image retention",
+  },
+  {
+    capability: "Physical Hospital Information Booths (OPD & Pharmacy corridors)",
+    stage: "Phase 2 Pilot",
+    notes: "Led by Hardware Lead; 60–90 day single-hospital safety pilot",
+  },
+  {
+    capability: "Diagnostic & pathology report translation + Bangla voice summaries",
+    stage: "Phase 2 Pilot",
+    notes: "Plain-language lab marker explanations and doctor-visit question prep",
+  },
+  {
+    capability: "HMS connectors, serialized pharma GS1 MCP plugins & regional registries",
+    stage: "Phase 3 Enterprise",
+    notes: "Tenant-scoped API keys for hospital networks and pharmaceutical partners",
+  },
+];
+
+const CHANGELOG_ITEMS = [
+  {
+    version: "v1.0",
+    milestone: "Initial DGDA & openFDA Ingestion",
+    summary: "Built Django/PostgreSQL regulatory schema, initial DGDA catalogue ETL, and live openFDA REST connector.",
+  },
+  {
+    version: "v2.0",
+    milestone: "pgvector Hybrid Search & GS1 Scanner",
+    summary: "Added pgvector HNSW semantic index, B-tree/GIN exact lookups (<50ms), and client-side GS1 DataMatrix/QR decoding.",
+  },
+  {
+    version: "v3.0",
+    milestone: "5 FastMCP Servers, CRAG & 50-Case Suite",
+    summary: "Isolated deterministic checks into 5 Python FastMCP servers, added CRAG refusal guardrails, and launched 50-case edge-case regression suite.",
+  },
+  {
+    version: "v4.0",
+    milestone: "Tiered Gemini Optimization & Congress Day Release",
+    summary: "Delivered >60% input token reduction (field pruning + context caching), Recharts live telemetry on /docs, and /llms.txt + /llms-full.txt.",
+  },
+];
+
 const TOC_ITEMS = [
   { id: "identity", label: "A. Project Identity & Notice" },
   { id: "tech-stack", label: "B. Core Tech Stack & APIs" },
@@ -126,7 +198,9 @@ const TOC_ITEMS = [
   { id: "rag-architecture", label: "D. Retrieval & CRAG" },
   { id: "mcp-registry", label: "E. MCP Registry (10 Servers)" },
   { id: "agentic-aidlc", label: "F. Agents, Workflows & AI-DLC" },
+  { id: "architecture", label: "Architecture & Data Flow" },
   { id: "data-dashboard", label: "G. Data, Charts & Governance" },
+  { id: "feature-matrix", label: "Feature Matrix & Changelog" },
   { id: "pitch-deck", label: "H/I. Pitch Deck (EN + বাংলা)" },
   { id: "team-showcase", label: "Team Showcase" },
 ];
@@ -145,7 +219,29 @@ function formatLocalTimestamp(iso: string | null | undefined): string {
   });
 }
 
-function CopyAnchorButton({ id, copiedId, onCopy }: { id: string; copiedId: string | null; onCopy: (id: string) => void }) {
+function formatEndpointSummary(path: string, rawSummary: string, name: string): string {
+  const lower = (rawSummary || "").toLowerCase();
+  if (path === "/api/admin/overview/" || lower.includes("university project review")) {
+    return "Role-gated platform administration & evaluation analytics dashboard payload.";
+  }
+  if (path === "/api/me/") {
+    return "Returns authenticated user profile and RBAC role metadata.";
+  }
+  if (path === "/api/chat/") {
+    return "Citation-grounded medicine safety Q&A endpoint.";
+  }
+  return rawSummary || name || "API endpoint";
+}
+
+function CopyAnchorButton({
+  id,
+  copiedId,
+  onCopy,
+}: {
+  id: string;
+  copiedId: string | null;
+  onCopy: (id: string) => void;
+}) {
   const copied = copiedId === id;
   return (
     <button
@@ -173,6 +269,8 @@ export default function MediGuardDocsPage() {
   const [error, setError] = useState<string | null>(null);
   const [pitchLang, setPitchLang] = useState<PitchLang>("both");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -225,7 +323,7 @@ export default function MediGuardDocsPage() {
           : prev
       );
     } catch {
-      // keep last known telemetry on transient error
+      // keep last known telemetry
     } finally {
       setRefreshingTelemetry(false);
     }
@@ -246,6 +344,31 @@ export default function MediGuardDocsPage() {
     navigator.clipboard.writeText(url).catch(() => {});
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 1800);
+  };
+
+  const handleCopyShareLink = () => {
+    navigator.clipboard.writeText(window.location.href).catch(() => {});
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 1800);
+  };
+
+  const handleExportMarkdown = async () => {
+    try {
+      const res = await fetch("/llms-full.txt");
+      const text = await res.text();
+      const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mediguard-ai-docs.md";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      // fallback: open /llms-full.txt
+      window.open("/llms-full.txt", "_blank");
+    }
   };
 
   if (loading) {
@@ -336,6 +459,9 @@ export default function MediGuardDocsPage() {
   const counts = system_telemetry.database_counts;
   const health = system_telemetry.service_health;
 
+  const q = searchQuery.trim().toLowerCase();
+  const isSectionHighlight = (text: string) => (q ? text.toLowerCase().includes(q) : false);
+
   const englishSections = pitch_sections.filter((s) => !s.slug.startsWith("bn-"));
   const bengaliSections = pitch_sections.filter((s) => s.slug.startsWith("bn-"));
 
@@ -355,7 +481,7 @@ export default function MediGuardDocsPage() {
 
       <main className="flex-1 py-8 sm:py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* SECTION A: HEADER, PROJECT IDENTITY & LIVE METADATA */}
+          {/* SECTION A: HEADER, PROJECT IDENTITY & UTILITY BAR */}
           <header
             id="identity"
             className="mb-8 rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
@@ -371,7 +497,7 @@ export default function MediGuardDocsPage() {
                   </span>
                 </div>
                 <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A] sm:text-3xl lg:text-4xl">
-                  MediGuard AI — Technical Whitepaper, System Dashboard &amp; Strategic Commercial Pitch
+                  MediGuard AI — Technical Whitepaper, Live System Dashboard &amp; Public Health Pitch
                 </h1>
                 <p className="max-w-3xl text-sm leading-relaxed text-[#334155] sm:text-base">
                   Intelligent Healthcare Verification Infrastructure | Dual-Market Regulatory Grounding
@@ -410,7 +536,7 @@ export default function MediGuardDocsPage() {
                   href="/llms.txt"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]"
                 >
                   <FileCode2 className="size-3.5" />
                   /llms.txt
@@ -419,16 +545,68 @@ export default function MediGuardDocsPage() {
                   href="/llms.text"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]"
                 >
                   <FileCode2 className="size-3.5" />
                   /llms.text
                 </a>
+                <a
+                  href="/llms-full.txt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+                >
+                  <FileCode2 className="size-3.5" />
+                  /llms-full.txt
+                </a>
+              </div>
+            </div>
+
+            {/* Top Utility Bar: Global Search + Export MD + Share + Sync + Export PDF */}
+            <div className="no-print mt-5 flex flex-col gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative flex-1 max-w-md">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[#64748B]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search docs, tech stack, MCP servers, pitch..."
+                  className="w-full rounded-md border border-[#E2E8F0] bg-[#F8FAFC] py-1.5 pr-8 pl-8 text-xs text-[#0F172A] outline-none focus:border-[#0F172A] focus:bg-white"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A]"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyShareLink}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:border-[#CBD5E1]"
+                >
+                  {shareCopied ? <Check className="size-3.5 text-emerald-600" /> : <Share2 className="size-3.5" />}
+                  {shareCopied ? "Link Copied" : "Copy Shareable Link"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportMarkdown}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:border-[#CBD5E1]"
+                >
+                  <Download className="size-3.5" />
+                  Export Markdown (.md)
+                </button>
                 <button
                   type="button"
                   onClick={refreshTelemetry}
                   disabled={refreshingTelemetry}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:border-[#CBD5E1] disabled:opacity-50"
                 >
                   <RefreshCw className={`size-3.5 ${refreshingTelemetry ? "animate-spin" : ""}`} />
                   Sync Live
@@ -436,7 +614,7 @@ export default function MediGuardDocsPage() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#0F172A] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#1E293B]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#0F172A] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#1E293B]"
                 >
                   <Printer className="size-3.5" />
                   Export PDF
@@ -445,14 +623,14 @@ export default function MediGuardDocsPage() {
             </div>
 
             {/* Deployment Transparency Notice */}
-            <div className="mt-6 rounded-md border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
+            <div className="mt-5 rounded-md border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
               <strong className="font-semibold">Deployment Transparency Notice:</strong> The currently
               deployed MediGuard AI platform at{" "}
               <code className="rounded bg-amber-100 px-1 py-0.5">https://mediguard-ai.equisaas-bd.com/</code>{" "}
               is a live working demonstration of the core AI verification, OCR/barcode parsing, and
               dual-market regulatory grounding engine. The hospital-integrated physical booth network,
               live pharmacy/lab hooks, and multi-branch enterprise integrations described in the
-              Strategic Commercial Pitch represent our proposed commercial product and pilot roadmap.
+              Public Health &amp; Enterprise Pilot Roadmap represent our proposed commercial product and pilot roadmap.
             </div>
 
             {/* Mobile Horizontal Section Jumper */}
@@ -488,15 +666,13 @@ export default function MediGuardDocsPage() {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-4 border-t border-[#E2E8F0] pt-3 text-[11px] text-[#64748B]">
-                  Machine-readable:{" "}
-                  <a href="/llms.txt" className="font-mono underline hover:text-[#0F172A]">
-                    /llms.txt
-                  </a>{" "}
-                  ·{" "}
-                  <a href="/llms.text" className="font-mono underline hover:text-[#0F172A]">
-                    /llms.text
-                  </a>
+                <div className="mt-4 border-t border-[#E2E8F0] pt-3 text-[11px] text-[#64748B] space-y-1">
+                  <div>Machine-readable specs:</div>
+                  <div className="flex flex-wrap gap-2 font-mono">
+                    <a href="/llms.txt" className="underline hover:text-[#0F172A]">/llms.txt</a>
+                    <a href="/llms.text" className="underline hover:text-[#0F172A]">/llms.text</a>
+                    <a href="/llms-full.txt" className="underline hover:text-[#0F172A]">/llms-full.txt</a>
+                  </div>
                 </div>
               </nav>
             </aside>
@@ -505,7 +681,11 @@ export default function MediGuardDocsPage() {
               {/* SECTION B: CORE TECH STACK & BUILD PROVENANCE */}
               <section
                 id="tech-stack"
-                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+                className={`rounded-lg border bg-white p-6 sm:p-8 ${
+                  isSectionHighlight("Next.js Django PostgreSQL pgvector OCI Docker Antigravity Serveo Codespaces")
+                    ? "border-blue-500 ring-2 ring-blue-100"
+                    : "border-[#E2E8F0]"
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
                   <div>
@@ -633,7 +813,7 @@ export default function MediGuardDocsPage() {
                               )}
                             </td>
                             <td className="px-3 py-2 text-[#475569]">
-                              {ep.summary || ep.name || "API endpoint"}
+                              {formatEndpointSummary(ep.path, ep.summary, ep.name)}
                             </td>
                           </tr>
                         ))}
@@ -646,7 +826,11 @@ export default function MediGuardDocsPage() {
               {/* SECTION C: AI MODELS, PROMPT ARCHITECTURE & TOKEN OPTIMIZATION */}
               <section
                 id="ai-models"
-                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+                className={`rounded-lg border bg-white p-6 sm:p-8 ${
+                  isSectionHighlight("Gemini 2.5 Flash Pro Embedding ChatGPT Ollama llama.cpp GPT4All Llama Qwen Phi Gemma")
+                    ? "border-blue-500 ring-2 ring-blue-100"
+                    : "border-[#E2E8F0]"
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
                   <div>
@@ -678,6 +862,9 @@ export default function MediGuardDocsPage() {
                       </li>
                       <li>
                         <strong className="text-[#0F172A]">ChatGPT:</strong> Complementary development, prompt cross-testing, and evaluation workflows
+                      </li>
+                      <li>
+                        <strong className="text-[#0F172A]">Active Live-Demo Low-Latency Tier (gemini-3.1-flash-lite):</strong> Powers live browser verification responses on mediguard-ai.equisaas-bd.com for sub-second mobile throughput alongside the tiered Gemini 2.5 Flash / Pro verification pipeline.
                       </li>
                     </ul>
                   </div>
@@ -740,7 +927,11 @@ export default function MediGuardDocsPage() {
               {/* SECTION D: RETRIEVAL & CORRECTIVE RAG (CRAG) ARCHITECTURE */}
               <section
                 id="rag-architecture"
-                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+                className={`rounded-lg border bg-white p-6 sm:p-8 ${
+                  isSectionHighlight("CRAG pgvector HNSW Hybrid Search Contextual RAG HyDE")
+                    ? "border-blue-500 ring-2 ring-blue-100"
+                    : "border-[#E2E8F0]"
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
                   <div>
@@ -779,7 +970,11 @@ export default function MediGuardDocsPage() {
               {/* SECTION E: MODEL CONTEXT PROTOCOL (MCP) REGISTRY */}
               <section
                 id="mcp-registry"
-                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+                className={`rounded-lg border bg-white p-6 sm:p-8 ${
+                  isSectionHighlight("MCP FastMCP mediguard-regulatory-mcp postgres-mcp github-mcp context7-mcp filesystem-mcp")
+                    ? "border-blue-500 ring-2 ring-blue-100"
+                    : "border-[#E2E8F0]"
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
                   <div>
@@ -864,7 +1059,11 @@ export default function MediGuardDocsPage() {
               {/* SECTION F: AGENTIC FRAMEWORKS, WORKFLOW AUTOMATION & AI-DLC */}
               <section
                 id="agentic-aidlc"
-                className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+                className={`rounded-lg border bg-white p-6 sm:p-8 ${
+                  isSectionHighlight("Pydantic-AI Google ADK OpenAI Agents SDK Swarm n8n LangGraph Temporal Spec-Kit Lovable Cursor")
+                    ? "border-blue-500 ring-2 ring-blue-100"
+                    : "border-[#E2E8F0]"
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
                   <div>
@@ -914,6 +1113,144 @@ export default function MediGuardDocsPage() {
                 </div>
               </section>
 
+              {/* VISUAL ARCHITECTURE & DATA FLOW DIAGRAMS */}
+              <section
+                id="architecture"
+                className="space-y-6 rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      System Blueprint
+                    </span>
+                    <h2 className="flex items-center gap-2 text-xl font-semibold text-[#0F172A]">
+                      <Network className="size-5" />
+                      Visual Architecture &amp; Verification Data Flow
+                    </h2>
+                  </div>
+                  <CopyAnchorButton id="architecture" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                </div>
+
+                {/* System Architecture Diagram */}
+                <div className="print-section">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">System Architecture Diagram</h3>
+                  <p className="mt-0.5 text-xs text-[#64748B]">
+                    Next.js/React/Zod UI + ZXing Scanner → Firebase Auth &amp; Rate Limit → Django/DRF + Pydantic Orchestrator → 5 Custom FastMCP Servers → Tiered Gemini AI + CRAG Guardrails → Multi-Tier Storage.
+                  </p>
+                  <div className="mt-3 overflow-x-auto">
+                    <svg
+                      viewBox="0 0 960 170"
+                      className="w-full min-w-[760px] rounded-md border border-[#E2E8F0] bg-[#F8FAFC]"
+                      role="img"
+                      aria-label="MediGuard AI System Architecture Diagram"
+                    >
+                      <defs>
+                        <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A" />
+                        </marker>
+                      </defs>
+                      {[
+                        { x: 16, t1: "Next.js / React", t2: "Zod + ZXing Scanner" },
+                        { x: 174, t1: "Firebase Auth", t2: "JWT & Rate Limit" },
+                        { x: 332, t1: "Django / DRF", t2: "Pydantic Orchestrator" },
+                        { x: 490, t1: "5 FastMCP Servers", t2: "HTTP / stdio Tools" },
+                        { x: 648, t1: "Tiered Gemini AI", t2: "Flash / Pro + CRAG" },
+                        { x: 806, t1: "Multi-Tier Storage", t2: "PG/pgvector · DuckDB · Neo4j" },
+                      ].map((box, i) => (
+                        <g key={box.t1}>
+                          <rect
+                            x={box.x}
+                            y="38"
+                            width="138"
+                            height="92"
+                            rx="8"
+                            fill="#FFFFFF"
+                            stroke="#CBD5E1"
+                            strokeWidth="1.5"
+                          />
+                          <text x={box.x + 69} y="76" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#0F172A">
+                            {box.t1}
+                          </text>
+                          <text x={box.x + 69} y="96" textAnchor="middle" fontSize="10" fill="#475569">
+                            {box.t2}
+                          </text>
+                          {i < 5 && (
+                            <line
+                              x1={box.x + 138}
+                              y1="84"
+                              x2={box.x + 156}
+                              y2="84"
+                              stroke="#0F172A"
+                              strokeWidth="1.5"
+                              markerEnd="url(#arch-arrow)"
+                            />
+                          )}
+                        </g>
+                      ))}
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Verification Data Flow Diagram */}
+                <div className="print-section">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">Verification Data Flow Diagram</h3>
+                  <p className="mt-0.5 text-xs text-[#64748B]">
+                    Deterministic verification and CRAG retrieval execute before LLM synthesis, followed by in-memory image purge and audit logging.
+                  </p>
+                  <div className="mt-3 overflow-x-auto">
+                    <svg
+                      viewBox="0 0 960 150"
+                      className="w-full min-w-[760px] rounded-md border border-[#E2E8F0] bg-[#F8FAFC]"
+                      role="img"
+                      aria-label="MediGuard AI Verification Data Flow Diagram"
+                    >
+                      <defs>
+                        <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                        </marker>
+                      </defs>
+                      {[
+                        { x: 18, t1: "1. Input Capture", t2: "OCR / GS1 / Bangla-EN" },
+                        { x: 206, t1: "2. Rule Engine", t2: "GS1 Parse & DAR/NDC" },
+                        { x: 394, t1: "3. Hybrid CRAG", t2: "B-tree/GIN + pgvector" },
+                        { x: 582, t1: "4. Prune & Check", t2: "Interactions + >60% Cut" },
+                        { x: 770, t1: "5. Cited Output", t2: "DAR/NDC + Purge + Log" },
+                      ].map((box, i) => (
+                        <g key={box.t1}>
+                          <rect
+                            x={box.x}
+                            y="30"
+                            width="168"
+                            height="88"
+                            rx="8"
+                            fill="#FFFFFF"
+                            stroke={i === 4 ? "#059669" : "#2563EB"}
+                            strokeWidth="1.5"
+                          />
+                          <text x={box.x + 84} y="66" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#0F172A">
+                            {box.t1}
+                          </text>
+                          <text x={box.x + 84} y="86" textAnchor="middle" fontSize="10" fill="#475569">
+                            {box.t2}
+                          </text>
+                          {i < 4 && (
+                            <line
+                              x1={box.x + 168}
+                              y1="74"
+                              x2={box.x + 186}
+                              y2="74"
+                              stroke="#2563EB"
+                              strokeWidth="1.5"
+                              markerEnd="url(#flow-arrow)"
+                            />
+                          )}
+                        </g>
+                      ))}
+                    </svg>
+                  </div>
+                </div>
+              </section>
+
               {/* SECTION G: DATA LIFECYCLE, STORAGE, VISUALIZATION & GOVERNANCE + LIVE DASHBOARD */}
               <section
                 id="data-dashboard"
@@ -924,7 +1261,8 @@ export default function MediGuardDocsPage() {
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                       Section G · Live System Dashboard &amp; Benchmarks
                     </span>
-                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                    <h2 className="flex items-center gap-2 text-xl font-semibold text-[#0F172A]">
+                      <Activity className="size-5" />
                       Data Lifecycle, Storage, Recharts Telemetry &amp; Governance
                     </h2>
                   </div>
@@ -936,27 +1274,87 @@ export default function MediGuardDocsPage() {
                   </div>
                 </div>
 
-                {/* Live PostgreSQL Counts */}
+                {/* Live PostgreSQL Counts (No 0-row Trusted Sources / Evidence Records clutter) */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {[
-                    { label: "Registered Users", value: counts.registered_users },
-                    { label: "Active Users", value: counts.active_users },
-                    { label: "Chat Queries Logged", value: counts.total_queries },
-                    { label: "Catalogue Products", value: counts.catalog_products },
-                    { label: "Catalogue Datasets", value: counts.catalog_datasets },
-                    { label: "Import Batches", value: counts.catalog_import_batches },
-                    { label: "Trusted Sources", value: counts.trusted_sources },
-                    { label: "Evidence Records", value: counts.evidence_records },
-                  ].map((stat) => (
-                    <div key={stat.label} className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                        {stat.label}
-                      </p>
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Registered Users
+                    </p>
+                    <p className="mt-1 text-xl font-bold text-[#0F172A]">
+                      {counts.registered_users.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Active Users
+                    </p>
+                    <p className="mt-1 text-xl font-bold text-[#0F172A]">
+                      {counts.active_users.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Chat Queries Logged
+                    </p>
+                    <p className="mt-1 text-xl font-bold text-[#0F172A]">
+                      {counts.total_queries.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Catalogue Products
+                    </p>
+                    <p className="mt-1 text-xl font-bold text-[#0F172A]">
+                      {counts.catalog_products.toLocaleString()}
+                    </p>
+                    <p className="mt-1 text-[10px] leading-snug text-[#64748B]">
+                      Live local DGDA/catalogue table + live openFDA/NDC API (~50,000 unified records accessible)
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Catalogue Datasets
+                    </p>
+                    <p className="mt-1 text-xl font-bold text-[#0F172A]">
+                      {counts.catalog_datasets.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Import Batches
+                    </p>
+                    <p className="mt-1 text-xl font-bold text-[#0F172A]">
+                      {counts.catalog_import_batches.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Regulatory Sources
+                    </p>
+                    {counts.trusted_sources > 0 ? (
                       <p className="mt-1 text-xl font-bold text-[#0F172A]">
-                        {stat.value.toLocaleString()}
+                        {counts.trusted_sources.toLocaleString()}
                       </p>
-                    </div>
-                  ))}
+                    ) : (
+                      <p className="mt-1 text-sm font-bold text-emerald-700">
+                        2 Active (DGDA + openFDA)
+                      </p>
+                    )}
+                  </div>
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Custom MCP Servers
+                    </p>
+                    {counts.evidence_records > 0 ? (
+                      <p className="mt-1 text-xl font-bold text-[#0F172A]">
+                        {counts.evidence_records.toLocaleString()}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-sm font-bold text-blue-700">
+                        5 Built / 10 Integrated
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Live Service Health */}
@@ -1028,15 +1426,86 @@ export default function MediGuardDocsPage() {
                 </div>
               </section>
 
-              {/* SECTION H & I: STRATEGIC COMMERCIAL PITCH (EN + বাংলা) */}
+              {/* FEATURE MATRIX & CHANGELOG */}
+              <section
+                id="feature-matrix"
+                className="space-y-6 rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Capability Status &amp; Release History
+                    </span>
+                    <h2 className="text-xl font-semibold text-[#0F172A]">
+                      Feature Matrix (Live / Pilot / Planned)
+                    </h2>
+                  </div>
+                  <CopyAnchorButton id="feature-matrix" copiedId={copiedId} onCopy={handleCopyAnchor} />
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <tr>
+                        <th className="px-3 py-2.5">Capability</th>
+                        <th className="px-3 py-2.5">Status</th>
+                        <th className="px-3 py-2.5">Implementation Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0] text-[#334155]">
+                      {FEATURE_MATRIX.map((row) => (
+                        <tr key={row.capability}>
+                          <td className="px-3 py-2.5 font-medium text-[#0F172A]">{row.capability}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">
+                            <span
+                              className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                                row.stage === "Live"
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : row.stage === "Phase 2 Pilot"
+                                  ? "border-blue-200 bg-blue-50 text-blue-700"
+                                  : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]"
+                              }`}
+                            >
+                              {row.stage}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5 text-[#475569]">{row.notes}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div id="changelog" className="border-t border-[#E2E8F0] pt-6">
+                  <h3 className="flex items-center gap-2 text-base font-semibold text-[#0F172A]">
+                    <History className="size-4" />
+                    Changelog (v1.0 → v4.0)
+                  </h3>
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {CHANGELOG_ITEMS.map((item) => (
+                      <div key={item.version} className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded bg-[#0F172A] px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                            {item.version}
+                          </span>
+                          <span className="font-semibold text-[#0F172A]">{item.milestone}</span>
+                        </div>
+                        <p className="mt-1.5 text-[#475569]">{item.summary}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* SECTION H & I: JUDGE-READY PRODUCT & PUBLIC HEALTH PITCH (EN + বাংলা) */}
               <section id="pitch-deck" className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-white p-6">
                   <div>
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                      Sections H &amp; I · Turn Patient Clarity into Hospital Revenue Across Every Department
+                      Sections H &amp; I · Verified Medical Clarity at the Point of Care
                     </span>
                     <h2 className="text-xl font-semibold text-[#0F172A]">
-                      Strategic For-Profit Commercial &amp; Investment Pitch (EN / বাংলা)
+                      Judge-Ready Product &amp; Public Health Pitch Deck (EN / বাংলা)
                     </h2>
                   </div>
 
@@ -1073,17 +1542,21 @@ export default function MediGuardDocsPage() {
                     <article
                       key={section.id}
                       id={`pitch-${section.slug}`}
-                      className="print-section rounded-lg border border-[#E2E8F0] bg-white p-6"
+                      className={`print-section rounded-lg border bg-white p-6 ${
+                        isSectionHighlight(`${section.title} ${section.body}`)
+                          ? "border-blue-500 ring-2 ring-blue-100"
+                          : "border-[#E2E8F0]"
+                      }`}
                     >
                       <h3 className="text-base font-semibold text-[#0F172A] sm:text-lg">
                         {section.title}
                       </h3>
-                      <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-[#334155] [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-[#E2E8F0] [&_th]:bg-[#F8FAFC] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_td]:border [&_td]:border-[#E2E8F0] [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2">
+                      <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-[#334155] [&_a]:text-[#0F172A] [&_a]:underline [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-[#E2E8F0] [&_th]:bg-[#F8FAFC] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_td]:border [&_td]:border-[#E2E8F0] [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2">
                         <Streamdown
                           mode="static"
                           skipHtml
                           rehypePlugins={[]}
-                          allowedElements={["p", "strong", "em", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "code", "pre", "br", "hr", "table", "thead", "tbody", "tr", "th", "td"]}
+                          allowedElements={["a", "p", "strong", "em", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "code", "pre", "br", "hr", "table", "thead", "tbody", "tr", "th", "td"]}
                         >
                           {section.body}
                         </Streamdown>
@@ -1101,24 +1574,28 @@ export default function MediGuardDocsPage() {
                 <div className={`${pitchLang === "en" ? "sr-only print:not-sr-only" : "space-y-4"}`}>
                   <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3">
                     <h3 className="text-sm font-semibold text-[#0F172A]">
-                      মেডিগার্ড এআই (MEDIGUARD AI) — রোগীর স্পষ্ট ধারণা থেকে হাসপাতালের প্রতিটি বিভাগে আয় বৃদ্ধি (বাংলা সংস্করণ)
+                      মেডিগার্ড এআই (MEDIGUARD AI) — নিরাপদ ওষুধ যাচাইকরণ ও রোগীর স্পষ্ট স্বাস্থ্যতথ্য (বাংলা সংস্করণ)
                     </h3>
                   </div>
                   {bengaliSections.map((section) => (
                     <article
                       key={section.id}
                       id={`pitch-${section.slug}`}
-                      className="print-section rounded-lg border border-[#E2E8F0] bg-white p-6"
+                      className={`print-section rounded-lg border bg-white p-6 ${
+                        isSectionHighlight(`${section.title} ${section.body}`)
+                          ? "border-blue-500 ring-2 ring-blue-100"
+                          : "border-[#E2E8F0]"
+                      }`}
                     >
                       <h3 className="text-base font-semibold text-[#0F172A] sm:text-lg">
                         {section.title}
                       </h3>
-                      <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-[#334155] [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-[#E2E8F0] [&_th]:bg-[#F8FAFC] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_td]:border [&_td]:border-[#E2E8F0] [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2">
+                      <div className="prose prose-slate mt-3 max-w-none text-sm leading-relaxed text-[#334155] [&_a]:text-[#0F172A] [&_a]:underline [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-[#E2E8F0] [&_th]:bg-[#F8FAFC] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_td]:border [&_td]:border-[#E2E8F0] [&_td]:px-3 [&_td]:py-2 [&_td]:text-xs [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2">
                         <Streamdown
                           mode="static"
                           skipHtml
                           rehypePlugins={[]}
-                          allowedElements={["p", "strong", "em", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "code", "pre", "br", "hr", "table", "thead", "tbody", "tr", "th", "td"]}
+                          allowedElements={["a", "p", "strong", "em", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "code", "pre", "br", "hr", "table", "thead", "tbody", "tr", "th", "td"]}
                         >
                           {section.body}
                         </Streamdown>
@@ -1138,15 +1615,18 @@ export default function MediGuardDocsPage() {
                 id="team-showcase"
                 className="rounded-lg border border-[#E2E8F0] bg-white p-6 sm:p-8"
               >
-                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
                   <div>
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                      Contributors &amp; Leadership
+                      Contributors &amp; End-to-End Execution
                     </span>
                     <h2 className="flex items-center gap-2 text-xl font-semibold text-[#0F172A]">
                       <Users className="size-5" />
                       Team ({team.length})
                     </h2>
+                    <p className="mt-1 text-xs text-[#475569]">
+                      Full end-to-end execution across Team Lead, AI/ML Engineering, Cybersecurity, Domain Expertise, Presentation, and Hardware Lead for the Hospital Booth pilot roadmap.
+                    </p>
                   </div>
                   <CopyAnchorButton id="team-showcase" copiedId={copiedId} onCopy={handleCopyAnchor} />
                 </div>

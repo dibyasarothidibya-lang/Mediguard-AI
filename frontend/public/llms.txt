@@ -1,4 +1,4 @@
-# MediGuard AI — Technical Whitepaper, System Dashboard & Strategic Commercial Pitch
+# MediGuard AI — Technical Whitepaper, Live System Dashboard & Public Health Pitch
 Subtitle: Intelligent Healthcare Verification Infrastructure | Dual-Market Regulatory Grounding (Bangladesh DGDA + U.S. openFDA)
 Event / Track: CloudCamp Bangladesh — International AI Builders Congress 2026
 Live Production URL: https://mediguard-ai.equisaas-bd.com/
@@ -6,7 +6,7 @@ Machine-Readable Specs: /llms.txt | /llms.text
 Builder: Dibya Sarothi Simanta (GitHub: dibyasarothidibya-lang)
 
 Deployment Transparency Notice:
-The currently deployed MediGuard AI platform at https://mediguard-ai.equisaas-bd.com/ is a live working demonstration of the core AI verification, OCR/barcode parsing, and dual-market regulatory grounding engine. The hospital-integrated physical booth network, live pharmacy/lab hooks, and multi-branch enterprise integrations described in the Strategic Commercial Pitch represent our proposed commercial product and pilot roadmap.
+The currently deployed MediGuard AI platform at https://mediguard-ai.equisaas-bd.com/ is a live working demonstration of the core AI verification, OCR/barcode parsing, and dual-market regulatory grounding engine. The hospital-integrated physical booth network, live pharmacy/lab hooks, and multi-branch enterprise integrations described in the Public Health & Enterprise Pilot Roadmap represent our proposed commercial product and pilot roadmap.
 
 ====================================================================
 SECTION B: CORE TECH STACK & BUILD PROVENANCE
@@ -34,6 +34,7 @@ Tiered Cloud LLM Architecture:
 - Google Gemini 2.5 Pro: Multi-factor regulatory cross-checking, discrepancy analysis, and citation-locked plain-language patient safety summaries and Q&A
 - Google Gemini Text Embedding: Semantic vector embeddings over normalized clinical monographs
 - ChatGPT: Complementary development, prompt cross-testing, and evaluation workflows
+- Active Live-Demo Low-Latency Tier (gemini-3.1-flash-lite): Powers live browser verification responses on mediguard-ai.equisaas-bd.com for sub-second mobile throughput alongside the tiered Gemini 2.5 Flash / Pro verification pipeline.
 
 Local / On-Device LLM Benchmarking (Offline Fallback & Privacy Testing):
 - Local Runtimes: Ollama, llama.cpp, GPT4All
@@ -140,8 +141,53 @@ Evaluation, Responsible AI & Privacy Governance:
 - Zero-Hallucination Grounding & Refusal Guardrails: Every safety claim cites `[DGDA-DAR]` or `[openFDA-NDC]`; unverified drugs trigger refusal guardrails and explicit warnings.
 - Clinical Transparency & Privacy: Mandatory non-diagnostic medical disclaimers, ephemeral in-memory processing of medicine packaging scans (zero user image storage), zero collection of personal medical records, and structured Django audit logs capturing source provenance, prompt version (v1–v4), and retrieval similarity scores.
 
+
 ====================================================================
-SECTION H: STRATEGIC PITCH (ENGLISH)
+ARCHITECTURE & DATA FLOW SUMMARY
+====================================================================
+System Architecture:
+Next.js/React/Zod UI + ZXing Scanner -> Firebase Auth & Rate Limit -> Django/DRF + Pydantic Orchestrator -> 5 Custom FastMCP Servers (Streamable HTTP / stdio) -> Tiered Gemini AI + CRAG Guardrails -> PostgreSQL/pgvector + DuckDB + Delta Lakehouse + Neo4j.
+
+Verification Data Flow:
+Camera OCR / GS1 Barcode / Bangla-English Query -> Deterministic Rule Engine & GS1 Parse -> Hybrid B-tree/GIN + pgvector CRAG Retrieval -> Interaction Check + Field Pruning (>60% token cut) -> Citation-Locked Output ([DGDA-DAR] / [openFDA-NDC]) + In-Memory Image Purge + Audit Log.
+
+Runtime Endpoint Descriptions:
+- GET /api/me/: Returns authenticated user profile and RBAC role metadata.
+- POST /api/chat/: Citation-grounded medicine safety Q&A endpoint.
+- GET /api/admin/overview/: Role-gated platform administration & evaluation analytics dashboard payload.
+
+====================================================================
+FEATURE MATRIX (LIVE / PHASE 2 PILOT / PHASE 3 ENTERPRISE)
+====================================================================
+- [Live] Dual-market medicine verification (Bangladesh DGDA + U.S. openFDA/NDC) across ~50,000 unified records (<50ms exact lookup)
+- [Live] Browser GS1 DataMatrix / 2D barcode & blister OCR scanner (ZXing + Gemini 2.5 Flash)
+- [Live] Corrective RAG (CRAG) guardrails & [DGDA-DAR] / [openFDA-NDC] citations
+- [Live] 5 Custom FastMCP servers (regulatory, gs1-scanner, citation-guard, interactions, ocr-normalizer)
+- [Live] Zero-storage ephemeral image processing (in-memory only)
+- [Phase 2 Pilot] Physical Hospital Information Booths (OPD & Pharmacy corridors, led by Hardware Lead)
+- [Phase 2 Pilot] Diagnostic & pathology report translation + Bangla voice summaries
+- [Phase 3 Enterprise] HMS connectors, serialized pharma GS1 MCP plugins & regional registries
+
+====================================================================
+CHANGELOG (v1.0 -> v4.0)
+====================================================================
+- v1.0: Initial DGDA & openFDA Ingestion — Django/PostgreSQL regulatory schema, DGDA catalogue ETL, live openFDA REST connector.
+- v2.0: pgvector Hybrid Search & GS1 Scanner — pgvector HNSW semantic index, B-tree/GIN exact lookups (<50ms), client-side GS1 DataMatrix/QR decoding.
+- v3.0: 5 FastMCP Servers, CRAG & 50-Case Suite — 5 Python FastMCP servers, CRAG refusal guardrails, 50-case edge-case regression suite.
+- v4.0: Tiered Gemini Optimization & Congress Day Release — >60% input token reduction, Recharts live telemetry on /docs, /llms.txt + /llms.text + /llms-full.txt.
+
+====================================================================
+TEAM SHOWCASE (6 MEMBERS — END-TO-END EXECUTION)
+====================================================================
+1. Dibya Sarothi Simanta — Team Lead (dibyasarothidibya@gmail.com)
+2. Kausar Ahmed — AI/ML Engineer
+3. Ahnaf Sadeed — Cybersecurity Lead
+4. Md Kamrul Islam — Domain Expert
+5. Anisa Akter — Presenter
+6. Farhana — Hardware Lead (Hospital Booth pilot roadmap)
+
+====================================================================
+SECTION H: JUDGE-READY PRODUCT & PUBLIC HEALTH PITCH DECK (ENGLISH)
 ====================================================================
 
 1. The Problem: Why Patient Safety Breaks After the Consultation Ends
@@ -233,7 +279,7 @@ We believe healthcare AI earns trust through measured clinical validation, not h
 Understanding your own medicine should never be a privilege. MediGuard AI turns every prescription, blister pack, and lab report into verified, human-centered clarity—building safer healthcare infrastructure that works today and scales responsibly tomorrow.
 
 ====================================================================
-SECTION I: STRATEGIC PITCH (BENGALI / বাংলা VERSION)
+SECTION I: মেডিগার্ড এআই (MEDIGUARD AI) — নিরাপদ ওষুধ যাচাইকরণ ও রোগীর স্পষ্ট স্বাস্থ্যতথ্য (বাংলা সংস্করণ)
 ====================================================================
 
 ১. মূল সমস্যা: ডাক্তারের চেম্বারের পর থেকেই কেন রোগীর নিরাপত্তা ঝুঁকিতে পড়ে
